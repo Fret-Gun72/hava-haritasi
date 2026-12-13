@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#007AFF">
+<meta name="theme-color" content="#05060f">
 <meta name="description" content="Harita üzerinde anlık hava durumu, yağış radarı ve hava kalitesi">
 <title>Hava Durumu</title>
 <link rel="manifest" href="manifest.json">
@@ -11,116 +11,162 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Hava">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Space+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Roboto,sans-serif;overflow:hidden;}
-body{--text:#1d1d1f;--muted:#86868b;--card:rgba(134,134,139,0.10);--sheet:rgba(255,255,255,0.78);--glass:rgba(255,255,255,0.85);transition:background .5s ease;}
-body.gece{background:#000;--text:#fff;--muted:#a1a1a6;--card:rgba(255,255,255,0.08);--sheet:rgba(30,30,40,0.80);--glass:rgba(40,40,50,0.85);}
-#map{width:100vw;height:100vh;z-index:1;position:absolute;top:0;left:0;}
+html,body{height:100%;font-family:"Space Grotesk",-apple-system,BlinkMacSystemFont,Roboto,sans-serif;overflow:hidden;background:#05060f;}
+body{
+  --text:#eaf6ff;--muted:#8aa0b8;
+  --neon:#00f0ff;--neon2:#8a5cff;--neon3:#39ff9c;--warn:#ff5c8a;
+  --card:rgba(120,180,255,0.07);--cardb:rgba(120,220,255,0.16);
+  --sheet:rgba(8,10,26,0.74);--glass:rgba(10,14,34,0.72);
+  --glow:0 0 18px rgba(0,240,255,.25);
+  color:var(--text);
+}
+body.gece{--neon:#a67cff;--neon2:#00d9ff;--cardb:rgba(166,124,255,0.2);--glow:0 0 18px rgba(166,124,255,.3);}
+#map{width:100vw;height:100vh;z-index:1;position:absolute;top:0;left:0;background:#05060f;}
+.temel-koyu{filter:invert(1) hue-rotate(185deg) brightness(.9) contrast(.95) saturate(.55);}
+#stars{position:absolute;inset:0;z-index:0;width:100%;height:100%;}
+.vignette{position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(5,6,15,.65) 100%);}
+.scan{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 40%,rgba(0,240,255,.35),transparent 60%);}
+.scan.git{animation:scan 1.2s ease-out;}
+@keyframes scan{0%{opacity:.9;transform:scale(.2)}100%{opacity:0;transform:scale(1.6)}}
 
-.search-bar{position:absolute;top:calc(14px + env(safe-area-inset-top));left:16px;right:16px;z-index:1000;display:flex;gap:8px;}
-.search-input{flex:1;min-width:0;padding:14px 16px;border:none;border-radius:14px;font-size:17px;outline:none;background:var(--glass);color:var(--text);box-shadow:0 2px 10px rgba(0,0,0,0.08);-webkit-backdrop-filter:saturate(180%) blur(16px);backdrop-filter:saturate(180%) blur(16px);}
+.search-bar{position:absolute;top:calc(14px + env(safe-area-inset-top));left:14px;right:14px;z-index:1000;display:flex;gap:8px;}
+.glass{background:var(--glass);border:1px solid var(--cardb);box-shadow:var(--glow),0 6px 24px rgba(0,0,0,.4);-webkit-backdrop-filter:saturate(180%) blur(18px);backdrop-filter:saturate(180%) blur(18px);}
+.search-input{flex:1;min-width:0;padding:13px 16px;border-radius:16px;font-size:16px;outline:none;color:var(--text);font-family:inherit;transition:box-shadow .3s,border-color .3s;}
+.search-input:focus{border-color:var(--neon);box-shadow:0 0 0 2px rgba(0,240,255,.25),var(--glow);}
 .search-input::placeholder{color:var(--muted);}
-.icon-btn{flex:0 0 48px;width:48px;height:48px;border:none;border-radius:14px;background:var(--glass);color:#007AFF;font-size:20px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,0.08);-webkit-backdrop-filter:saturate(180%) blur(16px);backdrop-filter:saturate(180%) blur(16px);}
-.icon-btn:active{transform:scale(.95);}
-.icon-btn.aktif{background:#007AFF;}
+.icon-btn{flex:0 0 46px;width:46px;height:46px;border-radius:16px;color:var(--neon);font-size:19px;cursor:pointer;transition:transform .15s,background .3s,box-shadow .3s;}
+.icon-btn:hover{box-shadow:0 0 22px rgba(0,240,255,.45);}
+.icon-btn:active{transform:scale(.92);}
+.icon-btn.aktif{background:linear-gradient(135deg,var(--neon),var(--neon2));color:#05060f;}
 
-/* Radar kontrol çubuğu */
-.radar-bar{position:absolute;top:calc(72px + env(safe-area-inset-top));left:16px;right:16px;z-index:1000;display:none;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--glass);color:var(--text);box-shadow:0 2px 10px rgba(0,0,0,0.08);-webkit-backdrop-filter:saturate(180%) blur(16px);backdrop-filter:saturate(180%) blur(16px);}
-.radar-bar.goster{display:flex;}
-.radar-bar button{flex:0 0 36px;height:36px;border:none;border-radius:10px;background:#007AFF;color:#fff;font-size:16px;cursor:pointer;}
-.radar-bar input[type=range]{flex:1;min-width:0;accent-color:#007AFF;}
-.radar-zaman{flex:0 0 auto;font-size:14px;font-variant-numeric:tabular-nums;min-width:74px;text-align:right;}
-.radar-lejant{position:absolute;top:calc(128px + env(safe-area-inset-top));left:16px;z-index:1000;display:none;align-items:center;gap:6px;padding:6px 10px;border-radius:10px;background:var(--glass);color:var(--text);font-size:12px;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);}
+.radar-bar{position:absolute;top:calc(70px + env(safe-area-inset-top));left:14px;right:14px;z-index:1000;display:none;align-items:center;gap:10px;padding:9px 12px;border-radius:16px;color:var(--text);}
+.radar-bar.goster{display:flex;animation:in .4s ease;}
+.radar-bar button{flex:0 0 34px;height:34px;border:none;border-radius:10px;background:linear-gradient(135deg,var(--neon),var(--neon2));color:#05060f;font-size:15px;cursor:pointer;}
+.radar-bar input[type=range]{flex:1;min-width:0;accent-color:var(--neon);}
+.radar-zaman{flex:0 0 auto;font-size:13px;font-variant-numeric:tabular-nums;min-width:74px;text-align:right;font-family:"Orbitron",sans-serif;}
+.radar-lejant{position:absolute;top:calc(122px + env(safe-area-inset-top));left:14px;z-index:1000;display:none;align-items:center;gap:6px;padding:6px 10px;border-radius:10px;color:var(--text);font-size:12px;}
 .radar-lejant.goster{display:flex;}
 .radar-lejant .renk{width:90px;height:8px;border-radius:4px;background:linear-gradient(90deg,#88ddee,#0099cc,#0077aa,#ffee00,#ff9900,#ff4400,#c10000,#ff00ff);}
 
-/* Alt panel */
-.bottom-sheet{position:absolute;bottom:0;left:0;right:0;z-index:999;height:85vh;background:var(--sheet);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);border-radius:28px 28px 0 0;box-shadow:0 -2px 12px rgba(0,0,0,0.08);transition:transform .4s cubic-bezier(.25,.46,.45,.94),background .5s ease;display:flex;flex-direction:column;}
+.bottom-sheet{position:absolute;bottom:0;left:0;right:0;z-index:999;height:85vh;max-width:760px;margin:0 auto;background:var(--sheet);border:1px solid var(--cardb);border-bottom:none;-webkit-backdrop-filter:saturate(180%) blur(26px);backdrop-filter:saturate(180%) blur(26px);border-radius:30px 30px 0 0;box-shadow:0 -6px 40px rgba(0,0,0,.55),0 -1px 30px rgba(0,240,255,.12);transition:transform .45s cubic-bezier(.22,.9,.3,1);display:flex;flex-direction:column;}
 .bottom-sheet.min{transform:translateY(calc(85vh - 230px));}
 .bottom-sheet.mid{transform:translateY(calc(85vh - 480px));}
 .bottom-sheet.max{transform:translateY(0);}
 .drag-area{padding:12px 0 8px;cursor:pointer;flex:0 0 auto;touch-action:none;}
-.drag-handle{width:36px;height:5px;background:#c7c7cc;border-radius:3px;margin:0 auto;}
-.sheet-content{padding:0 22px calc(42px + env(safe-area-inset-bottom));overflow-y:auto;flex:1;color:var(--text);}
+.drag-handle{width:44px;height:4px;background:linear-gradient(90deg,var(--neon),var(--neon2));border-radius:3px;margin:0 auto;box-shadow:0 0 10px var(--neon);}
+.sheet-content{padding:0 20px calc(42px + env(safe-area-inset-bottom));overflow-y:auto;flex:1;scrollbar-width:thin;scrollbar-color:var(--cardb) transparent;}
+.sheet-content>*{animation:in .6s both;}
+@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
-.alert-box{background:rgba(255,60,60,0.15);border:1px solid rgba(255,60,60,0.3);border-radius:16px;padding:14px;margin-bottom:16px;color:#ff3b30;display:none;font-size:15px;}
-.offline-note{display:none;background:rgba(255,159,10,0.15);border:1px solid rgba(255,159,10,0.35);color:#c77700;border-radius:14px;padding:10px 14px;margin-bottom:14px;font-size:14px;}
-body.gece .offline-note{color:#ffb340;}
+.alert-box{background:rgba(255,92,138,.12);border:1px solid rgba(255,92,138,.5);border-radius:16px;padding:14px;margin-bottom:16px;color:#ff8fb0;display:none;font-size:15px;animation:alarm 2s infinite;}
+@keyframes alarm{50%{box-shadow:0 0 22px rgba(255,92,138,.45)}}
+.offline-note{display:none;background:rgba(255,190,60,.12);border:1px solid rgba(255,190,60,.4);color:#ffc965;border-radius:14px;padding:10px 14px;margin-bottom:14px;font-size:14px;}
 
 .location-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;}
-.location-name{font-size:24px;font-weight:600;color:var(--text);margin-bottom:4px;word-break:break-word;}
-.location-type{font-size:15px;color:var(--muted);margin-bottom:16px;}
-.fav-btn{flex:0 0 auto;padding:10px 14px;border-radius:14px;border:none;background:#007AFF;color:#fff;font-size:15px;cursor:pointer;}
-.fav-btn.aktif{background:#ff9f0a;}
+.location-name{font-family:"Orbitron",sans-serif;font-size:21px;font-weight:700;margin-bottom:4px;word-break:break-word;background:linear-gradient(90deg,#fff,var(--neon));-webkit-background-clip:text;background-clip:text;color:transparent;}
+.location-type{font-size:14px;color:var(--muted);margin-bottom:14px;}
+.fav-btn{flex:0 0 auto;padding:9px 14px;border-radius:14px;border:1px solid var(--neon);background:transparent;color:var(--neon);font-size:14px;cursor:pointer;font-family:inherit;transition:.3s;}
+.fav-btn:hover{box-shadow:var(--glow);}
+.fav-btn.aktif{background:linear-gradient(135deg,#ffb020,#ff6a3d);color:#1a0b00;border-color:transparent;}
 
-.temp-section{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;}
-.temp-main{font-size:70px;font-weight:200;color:var(--text);line-height:1;}
-.weather-icon{font-size:54px;}
-.weather-desc{font-size:20px;color:var(--text);opacity:.85;margin-top:6px;}
-.minmax{font-size:15px;color:var(--muted);margin-top:4px;}
+.temp-section{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+.temp-main{font-family:"Orbitron",sans-serif;font-size:68px;font-weight:500;line-height:1;text-shadow:0 0 28px rgba(0,240,255,.45);}
+.weather-icon{font-size:62px;filter:drop-shadow(0 0 18px rgba(0,240,255,.5));animation:float 4s ease-in-out infinite;}
+@keyframes float{50%{transform:translateY(-8px) rotate(3deg)}}
+.weather-desc{font-size:19px;opacity:.9;margin-top:6px;}
+.minmax{font-size:14px;color:var(--muted);margin-top:4px;}
 
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:22px;}
-.stat-item{text-align:center;padding:14px 8px;background:var(--card);border-radius:18px;}
-.stat-label{font-size:13px;color:var(--muted);margin-bottom:6px;}
-.stat-value{font-size:16px;font-weight:500;white-space:nowrap;color:var(--text);}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px;}
+.stat-item{text-align:center;padding:13px 6px;background:var(--card);border:1px solid var(--cardb);border-radius:18px;transition:transform .2s,box-shadow .3s;}
+.stat-item:hover{transform:translateY(-2px);box-shadow:var(--glow);}
+.stat-label{font-size:12px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em;}
+.stat-value{font-size:16px;font-weight:500;white-space:nowrap;}
 .stat-value small{font-size:11px;color:var(--muted);font-weight:400;}
 
-/* Hava kalitesi */
-.aqi-kart{display:flex;align-items:center;gap:16px;padding:16px;border-radius:18px;background:var(--card);margin-bottom:12px;}
-.aqi-daire{flex:0 0 68px;height:68px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:24px;line-height:1;}
-.aqi-daire small{font-size:10px;font-weight:500;opacity:.9;margin-top:3px;}
+.panel{background:var(--card);border:1px solid var(--cardb);border-radius:20px;padding:14px;margin-bottom:20px;}
+.dual{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;}
+.dual .panel{margin:0;text-align:center;}
+.panel .stat-label{margin-bottom:8px;}
+#pusula{width:96px;height:96px;margin:0 auto;display:block;}
+#pusulaOk{transform-origin:50px 50px;transition:transform 1s cubic-bezier(.3,1.4,.5,1);}
+#gunyayi{width:100%;height:96px;display:block;}
+#tempChart{width:100%;height:110px;display:block;}
+
+.aqi-kart{display:flex;align-items:center;gap:16px;padding:16px;border-radius:20px;background:var(--card);border:1px solid var(--cardb);margin-bottom:12px;}
+.aqi-daire{flex:0 0 70px;height:70px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#05060f;font-weight:700;font-size:24px;line-height:1;font-family:"Orbitron",sans-serif;box-shadow:0 0 24px currentColor;position:relative;}
+.aqi-daire small{font-size:9px;font-weight:600;margin-top:3px;}
 .aqi-seviye{font-size:19px;font-weight:600;margin-bottom:4px;}
 .aqi-oneri{font-size:14px;color:var(--muted);line-height:1.35;}
-.aqi-cubuk{position:relative;height:8px;border-radius:4px;margin:4px 2px 18px;background:linear-gradient(90deg,#34c759 0%,#a8d94f 17%,#ffcc00 33%,#ff9500 50%,#ff3b30 67%,#af52de 85%);}
-.aqi-isaret{position:absolute;top:-4px;width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid #1d1d1f;transform:translateX(-50%);transition:left .4s;}
+.aqi-cubuk{position:relative;height:8px;border-radius:4px;margin:4px 2px 18px;background:linear-gradient(90deg,#39ff9c 0%,#a8e63f 17%,#ffd60a 33%,#ff9500 50%,#ff3b5c 67%,#b45cff 85%);box-shadow:0 0 12px rgba(0,240,255,.2);}
+.aqi-isaret{position:absolute;top:-5px;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #05060f;box-shadow:0 0 12px #fff;transform:translateX(-50%);transition:left .6s;}
 
-h3{margin-bottom:12px;color:var(--text);font-size:18px;}
-.hourly{display:flex;gap:10px;overflow-x:auto;padding:4px 0 10px;margin-bottom:20px;}
-.hour-item{min-width:72px;padding:12px 8px;border-radius:16px;background:var(--card);text-align:center;font-size:14px;}
-.hour-item .rain{font-size:12px;color:#0a84ff;margin-top:2px;}
-.daily{gap:10px;display:flex;flex-direction:column;margin-bottom:20px;}
-.day-item{display:grid;grid-template-columns:1fr 40px 50px 90px;align-items:center;padding:12px 14px;border-radius:16px;background:var(--card);font-size:15px;}
-.day-item .rain{font-size:13px;color:#0a84ff;text-align:center;}
+h3{margin:0 0 12px;font-family:"Orbitron",sans-serif;font-size:13px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--neon);}
+.hourly{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;margin-bottom:14px;scrollbar-width:none;}
+.hour-item{min-width:70px;padding:12px 8px;border-radius:16px;background:var(--card);border:1px solid var(--cardb);text-align:center;font-size:14px;}
+.hour-item:first-child{border-color:var(--neon);box-shadow:var(--glow);}
+.hour-item .rain{font-size:12px;color:#5cc8ff;margin-top:2px;}
+.daily{gap:8px;display:flex;flex-direction:column;margin-bottom:20px;}
+.day-item{display:grid;grid-template-columns:1fr 40px 54px 92px;align-items:center;padding:11px 14px;border-radius:16px;background:var(--card);border:1px solid var(--cardb);font-size:15px;}
+.day-item .rain{font-size:13px;color:#5cc8ff;text-align:center;}
 .day-item .temps{text-align:right;}
+.day-item .temps b{color:var(--neon);}
 
 .favs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px;}
-.fav-chip{display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:20px;background:var(--card);color:var(--text);font-size:14px;cursor:pointer;border:none;}
+.fav-chip{display:flex;align-items:center;gap:6px;padding:8px 13px;border-radius:20px;background:var(--card);border:1px solid var(--cardb);color:var(--text);font-size:14px;cursor:pointer;font-family:inherit;transition:.2s;}
+.fav-chip:hover{border-color:var(--neon);box-shadow:var(--glow);}
 .fav-chip .sil{color:var(--muted);font-size:16px;line-height:1;padding-left:4px;}
 .bos{color:var(--muted);font-size:14px;}
 
-.install-kart{display:none;padding:16px;border-radius:18px;background:var(--card);margin-bottom:22px;}
+.install-kart{display:none;padding:16px;border-radius:20px;background:var(--card);border:1px solid var(--cardb);margin-bottom:22px;}
 .install-kart p{font-size:14px;color:var(--muted);margin:6px 0 12px;line-height:1.4;}
-.install-btn{width:100%;padding:12px;border:none;border-radius:14px;background:#007AFF;color:#fff;font-size:16px;cursor:pointer;}
+.install-btn{width:100%;padding:12px;border:none;border-radius:14px;background:linear-gradient(135deg,var(--neon),var(--neon2));color:#05060f;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;}
 
-.toast{position:absolute;left:50%;top:calc(76px + env(safe-area-inset-top));transform:translateX(-50%) translateY(-20px);z-index:1100;background:rgba(0,0,0,0.82);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;max-width:90vw;text-align:center;}
+.toast{position:absolute;left:50%;top:calc(76px + env(safe-area-inset-top));transform:translateX(-50%) translateY(-20px);z-index:1100;background:rgba(8,10,26,.92);border:1px solid var(--neon);box-shadow:var(--glow);color:var(--text);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;max-width:90vw;text-align:center;}
 .toast.goster{opacity:1;transform:translateX(-50%) translateY(0);}
 .leaflet-top{top:calc(70px + env(safe-area-inset-top));}
 body.radar-acik .leaflet-top{top:calc(162px + env(safe-area-inset-top));}
+.leaflet-control-attribution{background:rgba(5,6,15,.6)!important;color:var(--muted)!important;font-size:10px;}
+.leaflet-control-attribution a{color:var(--neon)!important;}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:rgba(8,10,26,.92);color:var(--text);border:1px solid var(--cardb);}
+.beacon{position:relative;width:26px;height:26px;}
+.beacon i{position:absolute;inset:7px;border-radius:50%;background:var(--neon);box-shadow:0 0 16px var(--neon);}
+.beacon b{position:absolute;inset:0;border-radius:50%;border:2px solid var(--neon);animation:ping 2s infinite;}
+.beacon b:nth-child(2){animation-delay:1s;}
+@keyframes ping{0%{transform:scale(.4);opacity:1}100%{transform:scale(2.2);opacity:0}}
 .footer{font-size:12px;color:var(--muted);text-align:center;margin-top:8px;line-height:1.6;}
 .footer a{color:var(--muted);}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}}
 </style>
 </head>
 <body>
+<canvas id="stars"></canvas>
 
 <div class="search-bar">
-  <input type="search" id="searchInput" class="search-input" placeholder="Konum ara..." autocomplete="off" aria-label="Konum ara">
-  <button id="searchBtn" class="icon-btn" aria-label="Ara">🔍</button>
-  <button id="radarBtn" class="icon-btn" aria-label="Yağış radarı">🌧️</button>
-  <button id="locateBtn" class="icon-btn" aria-label="Konumuma git">📍</button>
+  <input type="search" id="searchInput" class="search-input glass" placeholder="Konum ara..." autocomplete="off" aria-label="Konum ara">
+  <button id="searchBtn" class="icon-btn glass" aria-label="Ara">🔍</button>
+  <button id="radarBtn" class="icon-btn glass" aria-label="Yağış radarı">🌧️</button>
+  <button id="layerBtn" class="icon-btn glass" aria-label="Harita stili">🛰️</button>
+  <button id="locateBtn" class="icon-btn glass" aria-label="Konumuma git">📍</button>
 </div>
 
-<div class="radar-bar" id="radarBar">
+<div class="radar-bar glass" id="radarBar">
   <button id="radarOynat" aria-label="Oynat/Durdur">⏸</button>
   <input type="range" id="radarSlider" min="0" max="0" value="0" aria-label="Radar zamanı">
   <div class="radar-zaman" id="radarZaman">--:--</div>
 </div>
-<div class="radar-lejant" id="radarLejant">Hafif <span class="renk"></span> Şiddetli</div>
+<div class="radar-lejant glass" id="radarLejant">Hafif <span class="renk"></span> Şiddetli</div>
 
 <div id="map"></div>
+<div class="vignette"></div>
+<div class="scan" id="scan"></div>
 <div class="toast" id="toast"></div>
 
 <div class="bottom-sheet min" id="sheet">
@@ -158,9 +204,40 @@ body.radar-acik .leaflet-top{top:calc(162px + env(safe-area-inset-top));}
       <div class="stat-item"><div class="stat-label">☔ Yağış</div><div class="stat-value" id="rainNow">--</div></div>
     </div>
 
+    <div class="dual">
+      <div class="panel">
+        <div class="stat-label">Rüzgar Yönü</div>
+        <svg id="pusula" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="44" fill="none" stroke="rgba(120,220,255,.35)" stroke-width="1.5"/>
+          <circle cx="50" cy="50" r="34" fill="none" stroke="rgba(120,220,255,.15)" stroke-dasharray="2 4"/>
+          <text x="50" y="14" text-anchor="middle" fill="#8aa0b8" font-size="9">K</text>
+          <text x="90" y="53" text-anchor="middle" fill="#8aa0b8" font-size="9">D</text>
+          <text x="50" y="94" text-anchor="middle" fill="#8aa0b8" font-size="9">G</text>
+          <text x="10" y="53" text-anchor="middle" fill="#8aa0b8" font-size="9">B</text>
+          <g id="pusulaOk"><path d="M50 18 L58 52 L50 46 L42 52 Z" fill="#00f0ff"/><path d="M50 82 L56 56 L50 60 L44 56 Z" fill="rgba(120,220,255,.3)"/></g>
+        </svg>
+      </div>
+      <div class="panel">
+        <div class="stat-label">Gün Işığı</div>
+        <svg id="gunyayi" viewBox="0 0 120 70" aria-hidden="true">
+          <path d="M10 62 A50 50 0 0 1 110 62" fill="none" stroke="rgba(120,220,255,.3)" stroke-dasharray="3 4" stroke-width="2"/>
+          <path id="gunYol" d="M10 62 A50 50 0 0 1 10 62" fill="none" stroke="#ffd60a" stroke-width="3" stroke-linecap="round"/>
+          <circle id="gunNokta" cx="10" cy="62" r="5" fill="#ffd60a" style="filter:drop-shadow(0 0 6px #ffd60a)"/>
+          <line x1="4" y1="62" x2="116" y2="62" stroke="rgba(120,220,255,.25)"/>
+        </svg>
+      </div>
+    </div>
+
+    <h3>⏰ Saatlik Tahmin</h3>
+    <div class="panel" style="padding:10px 6px 4px"><svg id="tempChart" viewBox="0 0 300 110" preserveAspectRatio="none" aria-label="Sıcaklık grafiği"></svg></div>
+    <div class="hourly" id="hourlyContainer"></div>
+
+    <h3>📅 7 Günlük Tahmin</h3>
+    <div class="daily" id="dailyContainer"></div>
+
     <h3>🌬️ Hava Kalitesi</h3>
     <div class="aqi-kart">
-      <div class="aqi-daire" id="aqiDaire" style="background:#8e8e93">--<small>AQI</small></div>
+      <div class="aqi-daire" id="aqiDaire" style="background:#8e8e93;color:#8e8e93"><span style="color:#05060f">--</span><small style="color:#05060f">AQI</small></div>
       <div>
         <div class="aqi-seviye" id="aqiSeviye">Yükleniyor...</div>
         <div class="aqi-oneri" id="aqiOneri"></div>
@@ -175,12 +252,6 @@ body.radar-acik .leaflet-top{top:calc(162px + env(safe-area-inset-top));}
       <div class="stat-item"><div class="stat-label">SO₂</div><div class="stat-value" id="so2">--</div></div>
       <div class="stat-item"><div class="stat-label">CO</div><div class="stat-value" id="co">--</div></div>
     </div>
-
-    <h3>⏰ Saatlik Tahmin</h3>
-    <div class="hourly" id="hourlyContainer"></div>
-
-    <h3>📅 7 Günlük Tahmin</h3>
-    <div class="daily" id="dailyContainer"></div>
 
     <h3>⭐ Favoriler</h3>
     <div class="favs" id="favList"></div>
@@ -201,16 +272,40 @@ body.radar-acik .leaflet-top{top:calc(162px + env(safe-area-inset-top));}
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-// ====== AYARLAR ======
 const VARSAYILAN = {lat:37.88, lon:41.12, name:'Batman', type:'🏙️ Şehir'};
 const $ = id => document.getElementById(id);
 
-let map, marker;
-let current = null;           // Ekranda gösterilen konum {lat, lon, name, type}
-let takipModu = true;         // Kullanıcı haritayı elle kaydırana kadar GPS'i takip et
+let map, marker, temelKatman;
+let haritaStili = localStorage.getItem('haritaStili') || 'koyu';
+let current = null;
+let takipModu = true;
 let programatikHareket = false;
 let sonGpsKonum = null;
-let weatherReqId = 0;         // Eski isteklerin yeni verinin üzerine yazmasını engeller
+let weatherReqId = 0;
+
+// ====== YILDIZ ARKA PLANI ======
+(function(){
+  const cv = $('stars'), cx = cv.getContext('2d');
+  let w, h, yildizlar = [];
+  function boyut(){
+    w = cv.width = innerWidth; h = cv.height = innerHeight;
+    yildizlar = Array.from({length:Math.min(160, Math.floor(w*h/9000))}, ()=>({
+      x:Math.random()*w, y:Math.random()*h, r:Math.random()*1.4+.3, p:Math.random()*6.28, v:Math.random()*.02+.005
+    }));
+  }
+  function ciz(){
+    cx.clearRect(0,0,w,h);
+    for(const s of yildizlar){
+      s.p += s.v;
+      cx.globalAlpha = .4 + .6*Math.abs(Math.sin(s.p));
+      cx.fillStyle = '#cfefff';
+      cx.beginPath(); cx.arc(s.x, s.y, s.r, 0, 6.283); cx.fill();
+    }
+    requestAnimationFrame(ciz);
+  }
+  addEventListener('resize', boyut);
+  boyut(); ciz();
+})();
 
 // ====== BİLDİRİM ======
 let toastTimer;
@@ -221,8 +316,12 @@ function bildir(mesaj){
   clearTimeout(toastTimer);
   toastTimer = setTimeout(()=>t.classList.remove('goster'), 3000);
 }
+function tara(){
+  const s = $('scan');
+  s.classList.remove('git'); void s.offsetWidth; s.classList.add('git');
+}
 
-// ====== ALT PANEL (dokunma + fare tıklaması) ======
+// ====== ALT PANEL ======
 const sheet = $('sheet');
 const durumlar = ['min','mid','max'];
 let sheetIdx = 0;
@@ -272,18 +371,18 @@ function ruzgarYonu(der){
   return y[Math.round(der / 45) % 8];
 }
 
-// ====== HAVA KALİTESİ SEVİYELERİ (Avrupa AQI) ======
+// ====== HAVA KALİTESİ (Avrupa AQI) ======
 function aqiSeviye(aqi){
   if(aqi == null) return {ad:'Veri yok', renk:'#8e8e93', oneri:'Bu konum için hava kalitesi verisi bulunamadı.'};
-  if(aqi <= 20)  return {ad:'İyi',        renk:'#34c759', oneri:'Hava temiz. Dışarıda vakit geçirmek için ideal.'};
-  if(aqi <= 40)  return {ad:'Makul',      renk:'#8cc63f', oneri:'Hava kalitesi kabul edilebilir düzeyde.'};
-  if(aqi <= 60)  return {ad:'Orta',       renk:'#e6b800', oneri:'Hassas kişiler uzun süreli dış mekân egzersizini azaltabilir.'};
+  if(aqi <= 20)  return {ad:'İyi',        renk:'#39ff9c', oneri:'Hava temiz. Dışarıda vakit geçirmek için ideal.'};
+  if(aqi <= 40)  return {ad:'Makul',      renk:'#a8e63f', oneri:'Hava kalitesi kabul edilebilir düzeyde.'};
+  if(aqi <= 60)  return {ad:'Orta',       renk:'#ffd60a', oneri:'Hassas kişiler uzun süreli dış mekân egzersizini azaltabilir.'};
   if(aqi <= 80)  return {ad:'Kötü',       renk:'#ff9500', oneri:'Astım ve kalp hastaları, çocuklar ve yaşlılar dışarıda dikkatli olmalı.'};
-  if(aqi <= 100) return {ad:'Çok Kötü',   renk:'#ff3b30', oneri:'Herkes dış mekân aktivitelerini azaltmalı. Pencereleri kapalı tutun.'};
-  return               {ad:'Aşırı Kötü', renk:'#af52de', oneri:'Mümkünse dışarı çıkmayın. Çıkmanız gerekirse maske takın.'};
+  if(aqi <= 100) return {ad:'Çok Kötü',   renk:'#ff3b5c', oneri:'Herkes dış mekân aktivitelerini azaltmalı. Pencereleri kapalı tutun.'};
+  return               {ad:'Aşırı Kötü', renk:'#b45cff', oneri:'Mümkünse dışarı çıkmayın. Çıkmanız gerekirse maske takın.'};
 }
 
-// ====== NOMINATIM (saniyede en fazla 1 istek + önbellek) ======
+// ====== NOMINATIM ======
 const adresOnbellek = new Map();
 let sonNominatim = 0;
 let nominatimKuyruk = Promise.resolve();
@@ -348,7 +447,7 @@ async function havaKalitesiAl(lat, lon){
     return await r.json();
   }catch(e){
     console.warn('Hava kalitesi alınamadı:', e);
-    return null; // Hava kalitesi gelmese de hava durumu gösterilsin
+    return null;
   }
 }
 
@@ -363,7 +462,6 @@ async function fetchWeather(lat, lon, info = null){
     if(reqId !== weatherReqId) return;
     ciz(d, aq, loc, lat, lon);
     $('offlineNote').style.display = 'none';
-    // Çevrimdışı kullanım için son veriyi sakla
     try{ localStorage.setItem('sonVeri', JSON.stringify({d, aq, loc, lat, lon, zaman:Date.now()})); }catch{}
   }catch(e){
     console.error('Veri hatası:', e);
@@ -372,12 +470,11 @@ async function fetchWeather(lat, lon, info = null){
   }
 }
 
-// Kaydedilmiş son veriyi göster (açılışta hızlı başlangıç veya çevrimdışı durum için)
 function sonVeriyiGoster(hataNedeniyle){
   try{
     const s = JSON.parse(localStorage.getItem('sonVeri'));
     if(!s || !s.d) return false;
-    if(hataNedeniyle && current && current.lat !== s.lat) return false; // Farklı bir yerin eski verisini gösterme
+    if(hataNedeniyle && current && current.lat !== s.lat) return false;
     ciz(s.d, s.aq, s.loc, s.lat, s.lon);
     if(hataNedeniyle){
       const z = new Date(s.zaman).toLocaleString('tr-TR', {day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'});
@@ -386,6 +483,44 @@ function sonVeriyiGoster(hataNedeniyle){
     }
     return true;
   }catch{ return false; }
+}
+
+// ====== GÖRSEL YARDIMCILAR ======
+function sicaklikGrafigi(temps, etiketler){
+  const svg = $('tempChart');
+  if(!temps.length){ svg.innerHTML = ''; return; }
+  const W = 300, H = 110, pt = 22, pb = 18;
+  const mn = Math.min(...temps), mx = Math.max(...temps), ar = (mx - mn) || 1;
+  const x = i => 10 + i * (W - 20) / (temps.length - 1 || 1);
+  const y = t => pt + (1 - (t - mn) / ar) * (H - pt - pb);
+  const pts = temps.map((t,i)=>[x(i), y(t)]);
+  const yol = pts.map((p,i)=>(i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  const alan = yol + ` L${x(temps.length-1)} ${H-pb} L${x(0)} ${H-pb} Z`;
+  let s = `<defs><linearGradient id="gA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#00f0ff" stop-opacity=".4"/><stop offset="1" stop-color="#00f0ff" stop-opacity="0"/></linearGradient></defs>`
+    + `<path d="${alan}" fill="url(#gA)"/><path d="${yol}" fill="none" stroke="#00f0ff" stroke-width="2" stroke-linejoin="round" style="filter:drop-shadow(0 0 4px #00f0ff)"/>`;
+  [0, 6, 12, 18, 23].forEach(i=>{
+    if(i >= temps.length) return;
+    s += `<circle cx="${pts[i][0]}" cy="${pts[i][1]}" r="2.6" fill="#fff"/>`
+      + `<text x="${pts[i][0]}" y="${pts[i][1]-7}" text-anchor="middle" fill="#eaf6ff" font-size="9">${Math.round(temps[i])}°</text>`
+      + `<text x="${pts[i][0]}" y="${H-4}" text-anchor="middle" fill="#8aa0b8" font-size="8">${etiketler[i]}</text>`;
+  });
+  svg.innerHTML = s;
+}
+
+function gunIsigi(simdi, dogus, batis){
+  const t0 = new Date(dogus).getTime(), t1 = new Date(batis).getTime(), t = new Date(simdi).getTime();
+  const oran = Math.max(0, Math.min(1, (t - t0) / (t1 - t0)));
+  const a = Math.PI * (1 - oran);
+  const px = 60 + 50 * Math.cos(a), py = 62 - 50 * Math.sin(a);
+  $('gunNokta').setAttribute('cx', px.toFixed(1));
+  $('gunNokta').setAttribute('cy', py.toFixed(1));
+  $('gunNokta').setAttribute('fill', (t < t0 || t > t1) ? '#6c7a95' : '#ffd60a');
+  $('gunYol').setAttribute('d', `M10 62 A50 50 0 0 1 ${px.toFixed(1)} ${py.toFixed(1)}`);
+  $('gunYol').style.opacity = (t < t0 || t > t1) ? 0 : 1;
+}
+
+function beaconIkon(){
+  return L.divIcon({className:'', html:'<div class="beacon"><b></b><b></b><i></i></div>', iconSize:[26,26], iconAnchor:[13,13], popupAnchor:[0,-12]});
 }
 
 // ====== EKRANA ÇİZME ======
@@ -409,6 +544,8 @@ function ciz(d, aq, loc, lat, lon){
   $('rainNow').textContent = (c.precipitation ?? 0) + ' mm';
   $('sunrise').textContent = saatStr(d.daily.sunrise[0]);
   $('sunset').textContent = saatStr(d.daily.sunset[0]);
+  $('pusulaOk').style.transform = `rotate(${((c.wind_direction_10m ?? 0) + 180) % 360}deg)`;
+  gunIsigi(c.time, d.daily.sunrise[0], d.daily.sunset[0]);
 
   let idx = d.hourly.time.findIndex(t => t.slice(0,13) === c.time.slice(0,13));
   if(idx < 0) idx = 0;
@@ -418,10 +555,10 @@ function ciz(d, aq, loc, lat, lon){
   const uv = d.hourly.uv_index?.[idx];
   $('uv').textContent = uv != null ? uv.toFixed(1) : '--';
 
-  // ⏰ Saatlik
   const hc = $('hourlyContainer');
   hc.innerHTML = '';
-  for(let i = idx; i < Math.min(idx + 24, d.hourly.time.length); i++){
+  const son = Math.min(idx + 24, d.hourly.time.length);
+  for(let i = idx; i < son; i++){
     const hw = getWeather(d.hourly.weather_code[i], d.hourly.is_day[i]);
     const yag = d.hourly.precipitation_probability?.[i];
     const div = document.createElement('div');
@@ -432,8 +569,8 @@ function ciz(d, aq, loc, lat, lon){
       + (yag ? `<div class="rain">💧${yag}%</div>` : '');
     hc.appendChild(div);
   }
+  sicaklikGrafigi(d.hourly.temperature_2m.slice(idx, son), d.hourly.time.slice(idx, son).map(saatStr));
 
-  // 📅 Günlük
   const dc = $('dailyContainer');
   dc.innerHTML = '';
   for(let i = 0; i < d.daily.time.length; i++){
@@ -449,12 +586,12 @@ function ciz(d, aq, loc, lat, lon){
     dc.appendChild(div);
   }
 
-  // 🌬️ Hava kalitesi
   const q = aq?.current || {};
   const aqi = q.european_aqi != null ? Math.round(q.european_aqi) : null;
   const sv = aqiSeviye(aqi);
   $('aqiDaire').style.background = sv.renk;
-  $('aqiDaire').innerHTML = `${aqi ?? '--'}<small>AQI</small>`;
+  $('aqiDaire').style.color = sv.renk;
+  $('aqiDaire').innerHTML = `<span style="color:#05060f">${aqi ?? '--'}</span><small style="color:#05060f">AQI</small>`;
   $('aqiSeviye').textContent = sv.ad;
   $('aqiSeviye').style.color = aqi != null ? sv.renk : '';
   $('aqiOneri').textContent = sv.oneri;
@@ -467,7 +604,6 @@ function ciz(d, aq, loc, lat, lon){
   $('so2').innerHTML = birim(q.sulphur_dioxide);
   $('co').innerHTML = birim(q.carbon_monoxide);
 
-  // 🚨 Uyarılar
   const uyarilar = [];
   if(c.weather_code >= 95) uyarilar.push('⛈️ Gök gürültülü fırtına');
   if([65,67,82].includes(c.weather_code)) uyarilar.push('🌧️ Şiddetli yağış');
@@ -481,10 +617,9 @@ function ciz(d, aq, loc, lat, lon){
   ab.style.display = uyarilar.length ? 'block' : 'none';
   ab.textContent = uyarilar.length ? '⚠️ Hava Uyarısı: ' + uyarilar.join(', ') : '';
 
-  // 📍 İşaretçi
   if(map){
     if(marker) marker.setLatLng([lat, lon]);
-    else marker = L.marker([lat, lon]).addTo(map);
+    else marker = L.marker([lat, lon], {icon:beaconIkon()}).addTo(map);
     marker.bindPopup(loc.name.replace(/[<>&]/g, ''));
   }
 
@@ -530,6 +665,23 @@ function onMapMove(){
   }, 800);
 }
 
+// ====== HARİTA STİLİ ======
+function temelKatmaniKur(){
+  if(temelKatman) map.removeLayer(temelKatman);
+  temelKatman = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom:19, className: haritaStili === 'koyu' ? 'temel-koyu' : '',
+    attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  });
+  temelKatman.addTo(map).bringToBack();
+  $('layerBtn').classList.toggle('aktif', haritaStili !== 'koyu');
+}
+$('layerBtn').onclick = ()=>{
+  haritaStili = haritaStili === 'koyu' ? 'normal' : 'koyu';
+  localStorage.setItem('haritaStili', haritaStili);
+  temelKatmaniKur();
+  bildir(haritaStili === 'koyu' ? '🌌 Uzay modu' : '🗺️ Klasik harita');
+};
+
 // ====== YAĞIŞ RADARI (RainViewer) ======
 const radar = {acik:false, kareler:[], katmanlar:{}, idx:0, timer:null, oynuyor:true, host:''};
 
@@ -550,7 +702,6 @@ async function radarAc(){
     $('radarSlider').max = radar.kareler.length - 1;
     paneliAyarla(0);
 
-    // Radar en fazla 7. yakınlaştırma seviyesinde veri veriyor; geniş alan görünsün
     if(map.getZoom() > 9){
       const c = map.getCenter();
       haritayiTasi(c.lat, c.lng, 8);
@@ -590,8 +741,8 @@ function radarKatman(i){
 function radarGoster(i){
   radar.idx = i;
   Object.values(radar.katmanlar).forEach(l => l.setOpacity(0));
-  radarKatman(i).setOpacity(0.75);
-  if(i + 1 < radar.kareler.length) radarKatman(i + 1); // Sonraki kareyi önceden yükle
+  radarKatman(i).setOpacity(0.8);
+  if(i + 1 < radar.kareler.length) radarKatman(i + 1);
   $('radarSlider').value = i;
   const k = radar.kareler[i];
   const saat = new Date(k.time * 1000).toLocaleTimeString('tr-TR', {hour:'2-digit', minute:'2-digit'});
@@ -604,7 +755,7 @@ function radarZamanla(bekle){
   radar.timer = setTimeout(()=>{
     const sonraki = (radar.idx + 1) % radar.kareler.length;
     radarGoster(sonraki);
-    radarZamanla(sonraki === radar.kareler.length - 1 ? 1500 : 600); // Son karede biraz bekle
+    radarZamanla(sonraki === radar.kareler.length - 1 ? 1500 : 600);
   }, bekle);
 }
 
@@ -725,6 +876,7 @@ function konumIzle(){
 
 $('locateBtn').onclick = ()=>{
   takipModu = true;
+  tara();
   if(sonGpsKonum){
     haritayiTasi(sonGpsKonum.lat, sonGpsKonum.lon, radar.acik ? 8 : 15);
     fetchWeather(sonGpsKonum.lat, sonGpsKonum.lon);
@@ -739,7 +891,7 @@ const uygulamaModu = window.matchMedia('(display-mode: standalone)').matches || 
 const iosMu = /iphone|ipad|ipod/i.test(navigator.userAgent);
 
 window.addEventListener('beforeinstallprompt', e=>{
-  e.preventDefault();          // Tarayıcının kendi çubuğu yerine bizim butonumuzu kullan
+  e.preventDefault();
   kurulumOlayi = e;
   $('installKart').style.display = 'block';
 });
@@ -754,7 +906,6 @@ window.addEventListener('appinstalled', ()=>{
   $('installKart').style.display = 'none';
   bildir('📲 Uygulama ana ekrana eklendi');
 });
-// iPhone'da otomatik yükleme penceresi yok; kullanıcıya yolu göster
 if(iosMu && !uygulamaModu){
   $('installKart').style.display = 'block';
   $('installMetin').textContent = "iPhone'da Safari'nin alt kısmındaki Paylaş (⬆️) butonuna basın, ardından \"Ana Ekrana Ekle\"yi seçin.";
@@ -774,10 +925,7 @@ window.addEventListener('online', ()=>{
 // ====== BAŞLAT ======
 function init(){
   map = L.map('map', {zoomControl:false}).setView([VARSAYILAN.lat, VARSAYILAN.lon], 13);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom:19,
-    attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-  }).addTo(map);
+  temelKatmaniKur();
   map.attributionControl.setPrefix(false);
   map.attributionControl.setPosition('topright');
 
@@ -789,7 +937,6 @@ function init(){
 
   favListesiCiz();
 
-  // Hızlı açılış: önce son kaydedilen veriyi göster, sonra güncelle
   if(sonVeriyiGoster(false)){
     haritayiTasi(current.lat, current.lon, 13);
     if(!navigator.onLine) sonVeriyiGoster(true);
