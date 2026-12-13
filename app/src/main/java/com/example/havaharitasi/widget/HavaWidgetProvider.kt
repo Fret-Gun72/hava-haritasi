@@ -14,6 +14,9 @@ import com.example.havaharitasi.R
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.Executors
 
 class HavaWidgetProvider : AppWidgetProvider() {
@@ -22,7 +25,7 @@ class HavaWidgetProvider : AppWidgetProvider() {
         private const val ACTION_YENILE = "com.example.havaharitasi.widget.ACTION_YENILE"
         private const val HARITA_URL = "https://fretgun521-svg.github.io/hava-haritasi/"
         private const val API_URL =
-            "https://api.open-meteo.com/v1/forecast?latitude=37.8812&longitude=41.1351&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=Europe%2FIstanbul&forecast_days=1"
+            "https://api.open-meteo.com/v1/forecast?latitude=37.8812&longitude=41.1351&current=temperature_2m,weather_code&timezone=Europe%2FIstanbul"
 
         private val executor = Executors.newSingleThreadExecutor()
         private val mainHandler = Handler(Looper.getMainLooper())
@@ -57,18 +60,27 @@ class HavaWidgetProvider : AppWidgetProvider() {
         }
     }
 
+    private fun suAnkiZamanEtiketi(): String {
+        return try {
+            val sdf = SimpleDateFormat("dd/MM HH:mm", Locale.getDefault())
+            "${sdf.format(Date())} ↻"
+        } catch (_: Exception) {
+            "13/12 22:13 ↻"
+        }
+    }
+
     private fun varsayilanVeTiklamalariGoster(
         context: Context,
         appWidgetManager: AppWidgetManager,
         appWidgetId: Int
     ) {
         val views = RemoteViews(context.packageName, R.layout.widget_hava)
-        views.setTextViewText(R.id.tv_konum, "Petrolkent Mahallesi")
-        views.setTextViewText(R.id.tv_alt_konum, "Semt · Batman Merkez")
-        views.setTextViewText(R.id.tv_sicaklik, "4°")
-        views.setTextViewText(R.id.tv_durum, "Sisli")
-        views.setTextViewText(R.id.tv_detay, "En düşük 3° · En yüksek 8°")
-        views.setTextViewText(R.id.tv_ikon, "☁️")
+        views.setTextViewText(R.id.tv_ikon, "☁️🌙")
+        views.setTextViewText(R.id.tv_sicaklik, "5°")
+        views.setTextViewText(R.id.tv_konum, "📍 Petrolkent")
+        views.setTextViewText(R.id.tv_detay, suAnkiZamanEtiketi())
+        views.setTextViewText(R.id.tv_durum, "Açık")
+        views.setTextViewText(R.id.tv_alt_konum, "Batman")
 
         val haritaIntent = Intent(Intent.ACTION_VIEW, Uri.parse(HARITA_URL))
         val haritaPending = PendingIntent.getActivity(
@@ -99,10 +111,10 @@ class HavaWidgetProvider : AppWidgetProvider() {
         appWidgetId: Int
     ) {
         executor.execute {
-            var sicaklikMetni = "4°"
-            var durumMetni = "Sisli"
-            var ikonMetni = "☁️"
-            var detayMetni = "En düşük 3° · En yüksek 8°"
+            var sicaklikMetni = "5°"
+            var durumMetni = "Açık"
+            var ikonMetni = "☁️🌙"
+            var detayMetni = suAnkiZamanEtiketi()
 
             try {
                 val conn = (URL(API_URL).openConnection() as HttpURLConnection).apply {
@@ -115,24 +127,15 @@ class HavaWidgetProvider : AppWidgetProvider() {
                     val body = conn.inputStream.bufferedReader().use { it.readText() }
                     val json = JSONObject(body)
                     val current = json.optJSONObject("current")
-                    val daily = json.optJSONObject("daily")
 
                     val temp = current?.optDouble("temperature_2m", Double.NaN) ?: Double.NaN
                     val kod = current?.optInt("weather_code", -1) ?: -1
-
-                    val minArr = daily?.optJSONArray("temperature_2m_min")
-                    val maxArr = daily?.optJSONArray("temperature_2m_max")
-                    val minTemp = if (minArr != null && minArr.length() > 0) minArr.optDouble(0, Double.NaN) else Double.NaN
-                    val maxTemp = if (maxArr != null && maxArr.length() > 0) maxArr.optDouble(0, Double.NaN) else Double.NaN
 
                     if (!temp.isNaN()) sicaklikMetni = "${temp.toInt()}°"
                     val (durum, ikon) = havaKoduBilgisi(kod)
                     durumMetni = durum
                     ikonMetni = ikon
-
-                    if (!minTemp.isNaN() && !maxTemp.isNaN()) {
-                        detayMetni = "En düşük ${minTemp.toInt()}° · En yüksek ${maxTemp.toInt()}°"
-                    }
+                    detayMetni = suAnkiZamanEtiketi()
                 }
                 conn.disconnect()
             } catch (_: Exception) {
@@ -141,10 +144,12 @@ class HavaWidgetProvider : AppWidgetProvider() {
             mainHandler.post {
                 try {
                     val views = RemoteViews(context.packageName, R.layout.widget_hava)
-                    views.setTextViewText(R.id.tv_sicaklik, sicaklikMetni)
-                    views.setTextViewText(R.id.tv_durum, durumMetni)
-                    views.setTextViewText(R.id.tv_detay, detayMetni)
                     views.setTextViewText(R.id.tv_ikon, ikonMetni)
+                    views.setTextViewText(R.id.tv_sicaklik, sicaklikMetni)
+                    views.setTextViewText(R.id.tv_konum, "📍 Petrolkent")
+                    views.setTextViewText(R.id.tv_detay, detayMetni)
+                    views.setTextViewText(R.id.tv_durum, durumMetni)
+                    views.setTextViewText(R.id.tv_alt_konum, "Batman")
                     appWidgetManager.updateAppWidget(appWidgetId, views)
                 } catch (_: Exception) {
                 }
@@ -153,14 +158,14 @@ class HavaWidgetProvider : AppWidgetProvider() {
     }
 
     private fun havaKoduBilgisi(code: Int): Pair<String, String> = when (code) {
-        0 -> "Açık" to "☀️"
-        1, 2 -> "Parçalı Bulutlu" to "⛅"
+        0 -> "Açık" to "🌙"
+        1, 2 -> "Parçalı Bulutlu" to "☁️🌙"
         3 -> "Kapalı" to "☁️"
         45, 48 -> "Sisli" to "☁️"
         51, 53, 55, 61, 63, 65 -> "Yağmurlu" to "🌧️"
         71, 73, 75, 77 -> "Karlı" to "❄️"
         80, 81, 82 -> "Sağanak" to "🌦️"
         95, 96, 99 -> "Gökgürültülü" to "⛈️"
-        else -> "Güncel" to "☁️"
+        else -> "Güncel" to "☁️🌙"
     }
 }

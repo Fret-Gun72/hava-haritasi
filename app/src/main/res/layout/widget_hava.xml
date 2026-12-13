@@ -3,72 +3,92 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="#E6141229"
+    android:gravity="center_horizontal"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:padding="12dp">
 
-    <TextView
-        android:id="@+id/tv_konum"
+    <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Petrolkent Mahallesi"
-        android:textColor="#FFFFFF"
-        android:textSize="18sp"
-        android:textStyle="bold" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-    <TextView
-        android:id="@+id/tv_alt_konum"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:text="Semt · Batman Merkez"
-        android:textColor="#94A3B8"
-        android:textSize="12sp" />
+        <TextView
+            android:id="@+id/tv_ikon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:shadowColor="#CC000000"
+            android:shadowDx="0"
+            android:shadowDy="2"
+            android:shadowRadius="4"
+            android:text="☁️🌙"
+            android:textSize="28sp" />
 
-    <TextView
-        android:id="@+id/tv_sicaklik"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:text="4°"
-        android:textColor="#FFFFFF"
-        android:textSize="36sp"
-        android:textStyle="bold" />
+        <TextView
+            android:id="@+id/tv_sicaklik"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:includeFontPadding="false"
+            android:shadowColor="#CC000000"
+            android:shadowDx="0"
+            android:shadowDy="2"
+            android:shadowRadius="6"
+            android:text="5°"
+            android:textColor="#FFFFFF"
+            android:textSize="44sp"
+            android:textStyle="normal" />
+    </LinearLayout>
 
-    <TextView
-        android:id="@+id/tv_durum"
+    <LinearLayout
+        android:id="@+id/btn_yenile"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:text="Sisli"
-        android:textColor="#E2E8F0"
-        android:textSize="14sp" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tv_konum"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:shadowColor="#CC000000"
+            android:shadowDx="0"
+            android:shadowDy="1"
+            android:shadowRadius="4"
+            android:text="📍 Petrolkent"
+            android:textColor="#F8FAFC"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/tv_detay"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
-        android:text="En düşük 3° · En yüksek 8°"
-        android:textColor="#94A3B8"
+        android:shadowColor="#CC000000"
+        android:shadowDx="0"
+        android:shadowDy="1"
+        android:shadowRadius="4"
+        android:text="13/12 22:13 ↻"
+        android:textColor="#E2E8F0"
         android:textSize="12sp" />
 
     <TextView
-        android:id="@+id/tv_ikon"
+        android:id="@+id/tv_durum"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:text="☁️"
-        android:textSize="24sp" />
+        android:text="Açık"
+        android:textColor="#00000000"
+        android:textSize="1sp" />
 
     <TextView
-        android:id="@+id/btn_yenile"
+        android:id="@+id/tv_alt_konum"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:text="Yenile"
-        android:textColor="#60A5FA"
-        android:textSize="12sp"
-        android:textStyle="bold" />
+        android:text="Batman"
+        android:textColor="#00000000"
+        android:textSize="1sp" />
 
 </LinearLayout>
