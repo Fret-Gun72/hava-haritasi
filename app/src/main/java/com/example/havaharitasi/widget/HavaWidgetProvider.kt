@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.widget.RemoteViews
+import com.example.havaharitasi.R
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
