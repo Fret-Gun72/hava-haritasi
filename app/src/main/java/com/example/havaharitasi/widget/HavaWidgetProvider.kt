@@ -64,7 +64,7 @@ class HavaWidgetProvider : AppWidgetProvider() {
     ) {
         val views = RemoteViews(context.packageName, R.layout.widget_hava)
         views.setTextViewText(R.id.tv_konum, "Petrolkent Mahallesi")
-        views.setTextViewText(R.id.tv_alt_konum, "📍 Semt · Batman Merkez")
+        views.setTextViewText(R.id.tv_alt_konum, "Semt · Batman Merkez")
         views.setTextViewText(R.id.tv_sicaklik, "4°")
         views.setTextViewText(R.id.tv_durum, "Sisli")
         views.setTextViewText(R.id.tv_detay, "En düşük 3° · En yüksek 8°")
