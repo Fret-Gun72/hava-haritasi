@@ -34,29 +34,41 @@ class HavaWidgetProvider : AppWidgetProvider() {
         appWidgetIds: IntArray
     ) {
         for (appWidgetId in appWidgetIds) {
-            tiklamalariBagla(context, appWidgetManager, appWidgetId)
-            veriyiCekVeGuncelle(context, appWidgetManager, appWidgetId)
-        }
-    }
-
-    override fun onReceive(context: Context, intent: Intent) {
-        super.onReceive(context, intent)
-        if (intent.action == ACTION_YENILE) {
-            val mgr = AppWidgetManager.getInstance(context)
-            val ids = mgr.getAppWidgetIds(ComponentName(context, HavaWidgetProvider::class.java))
-            for (id in ids) {
-                tiklamalariBagla(context, mgr, id)
-                veriyiCekVeGuncelle(context, mgr, id)
+            try {
+                varsayilanVeTiklamalariGoster(context, appWidgetManager, appWidgetId)
+                veriyiCekVeGuncelle(context, appWidgetManager, appWidgetId)
+            } catch (_: Exception) {
             }
         }
     }
 
-    private fun tiklamalariBagla(
+    override fun onReceive(context: Context, intent: Intent) {
+        try {
+            super.onReceive(context, intent)
+            if (intent.action == ACTION_YENILE) {
+                val mgr = AppWidgetManager.getInstance(context)
+                val ids = mgr.getAppWidgetIds(ComponentName(context, HavaWidgetProvider::class.java))
+                for (id in ids) {
+                    varsayilanVeTiklamalariGoster(context, mgr, id)
+                    veriyiCekVeGuncelle(context, mgr, id)
+                }
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun varsayilanVeTiklamalariGoster(
         context: Context,
         appWidgetManager: AppWidgetManager,
         appWidgetId: Int
     ) {
         val views = RemoteViews(context.packageName, R.layout.widget_hava)
+        views.setTextViewText(R.id.tv_konum, "Petrolkent Mahallesi")
+        views.setTextViewText(R.id.tv_alt_konum, "📍 Semt · Batman Merkez")
+        views.setTextViewText(R.id.tv_sicaklik, "4°")
+        views.setTextViewText(R.id.tv_durum, "Sisli")
+        views.setTextViewText(R.id.tv_detay, "En düşük 3° · En yüksek 8°")
+        views.setTextViewText(R.id.tv_ikon, "☁️")
 
         val haritaIntent = Intent(Intent.ACTION_VIEW, Uri.parse(HARITA_URL))
         val haritaPending = PendingIntent.getActivity(
@@ -127,13 +139,15 @@ class HavaWidgetProvider : AppWidgetProvider() {
             }
 
             mainHandler.post {
-                val views = RemoteViews(context.packageName, R.layout.widget_hava)
-                views.setTextViewText(R.id.tv_sicaklik, sicaklikMetni)
-                views.setTextViewText(R.id.tv_durum, durumMetni)
-                views.setTextViewText(R.id.tv_detay, detayMetni)
-                views.setTextViewText(R.id.tv_ikon, ikonMetni)
-                tiklamalariBagla(context, appWidgetManager, appWidgetId)
-                appWidgetManager.updateAppWidget(appWidgetId, views)
+                try {
+                    val views = RemoteViews(context.packageName, R.layout.widget_hava)
+                    views.setTextViewText(R.id.tv_sicaklik, sicaklikMetni)
+                    views.setTextViewText(R.id.tv_durum, durumMetni)
+                    views.setTextViewText(R.id.tv_detay, detayMetni)
+                    views.setTextViewText(R.id.tv_ikon, ikonMetni)
+                    appWidgetManager.updateAppWidget(appWidgetId, views)
+                } catch (_: Exception) {
+                }
             }
         }
     }
