@@ -5,7 +5,17 @@
     android:layout_height="match_parent"
     android:background="@drawable/bg_dark_glass"
     android:orientation="vertical"
-    android:padding="14dp">
+    android:paddingStart="16dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="14dp">
+
+    <View
+        android:layout_width="36dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginBottom="10dp"
+        android:background="@drawable/bg_handle_bar" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -13,75 +23,104 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/tv_konum"
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Batman · Hava Haritası"
-            android:textColor="#E2E8F0"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tv_konum"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Petrolkent Mahallesi"
+                android:textColor="#F8FAFC"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_alt_konum"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="📍 Semt · Batman Merkez"
+                android:textColor="#94A3B8"
+                android:textSize="12sp" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/btn_yenile"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:paddingStart="10dp"
-            android:paddingEnd="4dp"
-            android:text="↻"
-            android:textColor="#94A3B8"
-            android:textSize="16sp" />
+            android:background="@drawable/bg_ekle_btn"
+            android:paddingStart="12dp"
+            android:paddingTop="7dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="7dp"
+            android:text="★ Ekle"
+            android:textColor="#E2E8F0"
+            android:textSize="12sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
+        android:layout_marginTop="12dp"
         android:layout_weight="1"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/tv_sicaklik"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="--°"
-            android:textColor="#FFFFFF"
-            android:textSize="34sp"
-            android:textStyle="bold" />
-
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="14dp"
             android:layout_weight="1"
             android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tv_sicaklik"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:text="4°"
+                android:textColor="#FFFFFF"
+                android:textSize="44sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tv_durum"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Yükleniyor..."
-                android:textColor="#CBD5E1"
-                android:textSize="13sp" />
+                android:layout_marginTop="6dp"
+                android:text="Sisli"
+                android:textColor="#E2E8F0"
+                android:textSize="15sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tv_detay"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="Nem --% · Rüzgar -- km/s"
+                android:layout_marginTop="3dp"
+                android:text="En düşük 3° · En yüksek 8°"
                 android:textColor="#94A3B8"
                 android:textSize="12sp" />
         </LinearLayout>
-    </LinearLayout>
 
-    <TextView
-        android:id="@+id/tv_saat"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Güncelleme: --:--"
-        android:textColor="#64748B"
-        android:textSize="11sp" />
+        <FrameLayout
+            android:layout_width="76dp"
+            android:layout_height="64dp"
+            android:layout_marginStart="12dp"
+            android:background="@drawable/bg_bulut_kutu">
+
+            <TextView
+                android:id="@+id/tv_ikon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:text="☁️"
+                android:textSize="32sp" />
+        </FrameLayout>
+    </LinearLayout>
 
 </LinearLayout>

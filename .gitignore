@@ -2,3 +2,5 @@
 .termux/
 .local/
 .cache/
+.config/
+.config/

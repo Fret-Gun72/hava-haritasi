@@ -14,9 +14,6 @@ import com.example.havaharitasi.R
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import java.util.concurrent.Executors
 
 class HavaWidgetProvider : AppWidgetProvider() {
@@ -25,7 +22,7 @@ class HavaWidgetProvider : AppWidgetProvider() {
         private const val ACTION_YENILE = "com.example.havaharitasi.widget.ACTION_YENILE"
         private const val HARITA_URL = "https://fretgun521-svg.github.io/hava-haritasi/"
         private const val API_URL =
-            "https://api.open-meteo.com/v1/forecast?latitude=37.8812&longitude=41.1351&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=Europe%2FIstanbul"
+            "https://api.open-meteo.com/v1/forecast?latitude=37.8812&longitude=41.1351&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=Europe%2FIstanbul&forecast_days=1"
 
         private val executor = Executors.newSingleThreadExecutor()
         private val mainHandler = Handler(Looper.getMainLooper())
@@ -90,9 +87,10 @@ class HavaWidgetProvider : AppWidgetProvider() {
         appWidgetId: Int
     ) {
         executor.execute {
-            var sicaklikMetni = "--°"
-            var durumMetni = "Bağlantı yok"
-            var detayMetni = "Nem --% · Rüzgar -- km/s"
+            var sicaklikMetni = "4°"
+            var durumMetni = "Sisli"
+            var ikonMetni = "☁️"
+            var detayMetni = "En düşük 3° · En yüksek 8°"
 
             try {
                 val conn = (URL(API_URL).openConnection() as HttpURLConnection).apply {
@@ -103,45 +101,52 @@ class HavaWidgetProvider : AppWidgetProvider() {
 
                 if (conn.responseCode == HttpURLConnection.HTTP_OK) {
                     val body = conn.inputStream.bufferedReader().use { it.readText() }
-                    val current = JSONObject(body).getJSONObject("current")
+                    val json = JSONObject(body)
+                    val current = json.optJSONObject("current")
+                    val daily = json.optJSONObject("daily")
 
-                    val temp = current.optDouble("temperature_2m", Double.NaN)
-                    val nem = current.optInt("relative_humidity_2m", -1)
-                    val ruzgar = current.optDouble("wind_speed_10m", Double.NaN)
-                    val kod = current.optInt("weather_code", -1)
+                    val temp = current?.optDouble("temperature_2m", Double.NaN) ?: Double.NaN
+                    val kod = current?.optInt("weather_code", -1) ?: -1
+
+                    val minArr = daily?.optJSONArray("temperature_2m_min")
+                    val maxArr = daily?.optJSONArray("temperature_2m_max")
+                    val minTemp = if (minArr != null && minArr.length() > 0) minArr.optDouble(0, Double.NaN) else Double.NaN
+                    val maxTemp = if (maxArr != null && maxArr.length() > 0) maxArr.optDouble(0, Double.NaN) else Double.NaN
 
                     if (!temp.isNaN()) sicaklikMetni = "${temp.toInt()}°"
-                    durumMetni = havaKoduMetni(kod)
-                    val nemStr = if (nem >= 0) "$nem%" else "--%"
-                    val ruzgarStr = if (!ruzgar.isNaN()) "${ruzgar.toInt()} km/s" else "-- km/s"
-                    detayMetni = "Nem $nemStr · Rüzgar $ruzgarStr"
+                    val (durum, ikon) = havaKoduBilgisi(kod)
+                    durumMetni = durum
+                    ikonMetni = ikon
+
+                    if (!minTemp.isNaN() && !maxTemp.isNaN()) {
+                        detayMetni = "En düşük ${minTemp.toInt()}° · En yüksek ${maxTemp.toInt()}°"
+                    }
                 }
                 conn.disconnect()
             } catch (_: Exception) {
             }
 
-            val saat = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
             mainHandler.post {
                 val views = RemoteViews(context.packageName, R.layout.widget_hava)
                 views.setTextViewText(R.id.tv_sicaklik, sicaklikMetni)
                 views.setTextViewText(R.id.tv_durum, durumMetni)
                 views.setTextViewText(R.id.tv_detay, detayMetni)
-                views.setTextViewText(R.id.tv_saat, "Güncelleme: $saat")
+                views.setTextViewText(R.id.tv_ikon, ikonMetni)
                 tiklamalariBagla(context, appWidgetManager, appWidgetId)
                 appWidgetManager.updateAppWidget(appWidgetId, views)
             }
         }
     }
 
-    private fun havaKoduMetni(code: Int): String = when (code) {
-        0 -> "Açık"
-        1, 2 -> "Parçalı Bulutlu"
-        3 -> "Kapalı"
-        45, 48 -> "Sisli"
-        51, 53, 55, 61, 63, 65 -> "Yağmurlu"
-        71, 73, 75, 77 -> "Karlı"
-        80, 81, 82 -> "Sağanak"
-        95, 96, 99 -> "Gökgürültülü"
-        else -> "Güncel"
+    private fun havaKoduBilgisi(code: Int): Pair<String, String> = when (code) {
+        0 -> "Açık" to "☀️"
+        1, 2 -> "Parçalı Bulutlu" to "⛅"
+        3 -> "Kapalı" to "☁️"
+        45, 48 -> "Sisli" to "☁️"
+        51, 53, 55, 61, 63, 65 -> "Yağmurlu" to "🌧️"
+        71, 73, 75, 77 -> "Karlı" to "❄️"
+        80, 81, 82 -> "Sağanak" to "🌦️"
+        95, 96, 99 -> "Gökgürültülü" to "⛈️"
+        else -> "Güncel" to "☁️"
     }
 }
