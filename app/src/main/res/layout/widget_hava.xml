@@ -5,7 +5,10 @@
     android:layout_height="wrap_content"
     android:gravity="center_horizontal"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:paddingStart="10dp"
+    android:paddingTop="6dp"
+    android:paddingEnd="10dp"
+    android:paddingBottom="6dp">
 
     <LinearLayout
         android:layout_width="wrap_content"
@@ -22,13 +25,13 @@
             android:shadowDy="2"
             android:shadowRadius="4"
             android:text="☁️🌙"
-            android:textSize="28sp" />
+            android:textSize="22sp" />
 
         <TextView
             android:id="@+id/tv_sicaklik"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
+            android:layout_marginStart="5dp"
             android:includeFontPadding="false"
             android:shadowColor="#CC000000"
             android:shadowDx="0"
@@ -36,7 +39,7 @@
             android:shadowRadius="6"
             android:text="5°"
             android:textColor="#FFFFFF"
-            android:textSize="44sp"
+            android:textSize="34sp"
             android:textStyle="normal" />
     </LinearLayout>
 
@@ -44,7 +47,7 @@
         android:id="@+id/btn_yenile"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="2dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -58,7 +61,7 @@
             android:shadowRadius="4"
             android:text="📍 Petrolkent"
             android:textColor="#F8FAFC"
-            android:textSize="14sp"
+            android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -66,14 +69,14 @@
         android:id="@+id/tv_detay"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
+        android:layout_marginTop="1dp"
         android:shadowColor="#CC000000"
         android:shadowDx="0"
         android:shadowDy="1"
         android:shadowRadius="4"
-        android:text="13/12 22:13 ↻"
+        android:text="13/12 22:35 ↻"
         android:textColor="#E2E8F0"
-        android:textSize="12sp" />
+        android:textSize="10sp" />
 
     <TextView
         android:id="@+id/tv_durum"
