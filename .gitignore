@@ -1,0 +1,4 @@
+.ssh/
+.termux/
+.local/
+.cache/
