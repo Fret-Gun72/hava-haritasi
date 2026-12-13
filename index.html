@@ -2,342 +2,531 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#007AFF">
 <title>Hava Durumu</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;transition: background 0.5s ease, color 0.5s ease;}
-html,body{height:100%;font-family:-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Roboto, sans-serif;overflow:hidden;}
-body.gece{background:#000;}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Roboto,sans-serif;overflow:hidden;}
+body{--text:#1d1d1f;--muted:#86868b;--card:rgba(134,134,139,0.10);--sheet:rgba(255,255,255,0.78);--glass:rgba(255,255,255,0.85);transition:background .5s ease;}
+body.gece{background:#000;--text:#fff;--muted:#a1a1a6;--card:rgba(255,255,255,0.08);--sheet:rgba(30,30,40,0.80);--glass:rgba(40,40,50,0.85);}
 #map{width:100vw;height:100vh;z-index:1;position:absolute;top:0;left:0;}
 
-.search-bar{position:absolute;top:14px;left:16px;right:16px;z-index:1000;display:flex;gap:10px;}
-.search-input{flex:1;padding:14px 18px;border:none;border-radius:14px;font-size:17px;outline:none;background:rgba(255,255,255,0.82);box-shadow:0 2px 10px rgba(0,0,0,0.06);-webkit-backdrop-filter:saturate(180%) blur(16px);backdrop-filter:saturate(180%) blur(16px);}
-.search-btn{width:48px;height:48px;border:none;border-radius:14px;background:rgba(255,255,255,0.82);color:#007AFF;font-size:20px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,0.06);-webkit-backdrop-filter:saturate(180%) blur(16px);backdrop-filter:saturate(180%) blur(16px);}
+.search-bar{position:absolute;top:calc(14px + env(safe-area-inset-top));left:16px;right:16px;z-index:1000;display:flex;gap:10px;}
+.search-input{flex:1;min-width:0;padding:14px 18px;border:none;border-radius:14px;font-size:17px;outline:none;background:var(--glass);color:var(--text);box-shadow:0 2px 10px rgba(0,0,0,0.08);-webkit-backdrop-filter:saturate(180%) blur(16px);backdrop-filter:saturate(180%) blur(16px);}
+.search-input::placeholder{color:var(--muted);}
+.icon-btn{flex:0 0 48px;width:48px;height:48px;border:none;border-radius:14px;background:var(--glass);color:#007AFF;font-size:20px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,0.08);-webkit-backdrop-filter:saturate(180%) blur(16px);backdrop-filter:saturate(180%) blur(16px);}
+.icon-btn:active{transform:scale(.95);}
 
-.bottom-sheet{position:absolute;bottom:0;left:0;right:0;z-index:999;background:rgba(255,255,255,0.72);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);border-radius:28px 28px 0 0;box-shadow:0 -1px 0 rgba(0,0,0,0.04);transition:transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);touch-action:none;max-height:85vh;overflow-y:auto;}
-body.gece .bottom-sheet{background:rgba(30,30,40,0.75);}
-.drag-handle{width:36px;height:5px;background:#d1d1d6;border-radius:3px;margin:12px auto;cursor:pointer;}
-.sheet-content{padding:0 22px 42px;}
+/* Alt panel: yükseklik sabit, aşağı kaydırılarak küçültülür */
+.bottom-sheet{position:absolute;bottom:0;left:0;right:0;z-index:999;height:85vh;background:var(--sheet);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);border-radius:28px 28px 0 0;box-shadow:0 -2px 12px rgba(0,0,0,0.08);transition:transform .4s cubic-bezier(.25,.46,.45,.94),background .5s ease;display:flex;flex-direction:column;}
+.bottom-sheet.min{transform:translateY(calc(85vh - 230px));}
+.bottom-sheet.mid{transform:translateY(calc(85vh - 480px));}
+.bottom-sheet.max{transform:translateY(0);}
+.drag-area{padding:12px 0 8px;cursor:pointer;flex:0 0 auto;touch-action:none;}
+.drag-handle{width:36px;height:5px;background:#c7c7cc;border-radius:3px;margin:0 auto;}
+.sheet-content{padding:0 22px calc(42px + env(safe-area-inset-bottom));overflow-y:auto;flex:1;color:var(--text);}
 
-.location-row{display:flex;justify-content:space-between;align-items:center;}
-.location-name{font-size:24px;font-weight:600;color:#1d1d1f;margin-bottom:4px;}
-body.gece .location-name{color:#fff;}
-.location-type{font-size:15px;color:#86868b;margin-bottom:20px;}
+.alert-box{background:rgba(255,60,60,0.15);border:1px solid rgba(255,60,60,0.3);border-radius:16px;padding:14px;margin-bottom:16px;color:#ff3b30;display:none;font-size:15px;}
 
-.temp-section{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;}
-.temp-main{font-size:70px;font-weight:200;color:#1d1d1f;line-height:1;}
-body.gece .temp-main{color:#fff;}
+.location-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;}
+.location-name{font-size:24px;font-weight:600;color:var(--text);margin-bottom:4px;word-break:break-word;}
+.location-type{font-size:15px;color:var(--muted);margin-bottom:16px;}
+.fav-btn{flex:0 0 auto;padding:10px 14px;border-radius:14px;border:none;background:#007AFF;color:#fff;font-size:15px;cursor:pointer;}
+.fav-btn.aktif{background:#ff9f0a;}
+
+.temp-section{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;}
+.temp-main{font-size:70px;font-weight:200;color:var(--text);line-height:1;}
 .weather-icon{font-size:54px;}
-.weather-desc{font-size:22px;color:#1d1d1f;opacity:0.82;margin-top:6px;}
-body.gece .weather-desc{color:#fff;}
+.weather-desc{font-size:20px;color:var(--text);opacity:.85;margin-top:6px;}
+.minmax{font-size:15px;color:var(--muted);margin-top:4px;}
 
-.stats-row{display:flex;justify-content:space-between;gap:14px;margin-bottom:24px;}
-.stat-item{flex:1;text-align:center;padding:16px 10px;background:rgba(134,134,139,0.10);border-radius:18px;}
-.stat-label{font-size:14px;color:#86868b;margin-bottom:6px;}
-.stat-value{font-size:19px;font-weight:500;color:#1d1d1f;}
-body.gece .stat-value{color:#fff;}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:22px;}
+.stat-item{text-align:center;padding:14px 8px;background:var(--card);border-radius:18px;}
+.stat-label{font-size:13px;color:var(--muted);margin-bottom:6px;}
+.stat-value{font-size:16px;font-weight:500;white-space:nowrap;color:var(--text);}
 
-.extra-stats{display:flex;gap:12px;margin-bottom:24px;}
-.extra-stat{flex:1;padding:12px;text-align:center;background:rgba(134,134,139,0.08);border-radius:16px;}
+h3{margin-bottom:12px;color:var(--text);font-size:18px;}
+.hourly{display:flex;gap:10px;overflow-x:auto;padding:4px 0 10px;margin-bottom:20px;}
+.hour-item{min-width:72px;padding:12px 8px;border-radius:16px;background:var(--card);text-align:center;font-size:14px;}
+.hour-item .rain{font-size:12px;color:#0a84ff;margin-top:2px;}
+.daily{gap:10px;display:flex;flex-direction:column;margin-bottom:20px;}
+.day-item{display:grid;grid-template-columns:1fr 40px 50px 90px;align-items:center;padding:12px 14px;border-radius:16px;background:var(--card);font-size:15px;}
+.day-item .rain{font-size:13px;color:#0a84ff;text-align:center;}
+.day-item .temps{text-align:right;}
 
-.hourly{display:flex;gap:10px;overflow-x:auto;padding:10px 0;margin-bottom:24px;}
-.hour-item{min-width:75px;padding:12px;border-radius:16px;background:rgba(134,134,139,0.08);text-align:center;}
+.favs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px;}
+.fav-chip{display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:20px;background:var(--card);color:var(--text);font-size:14px;cursor:pointer;border:none;}
+.fav-chip .sil{color:var(--muted);font-size:16px;line-height:1;padding-left:4px;}
+.bos{color:var(--muted);font-size:14px;}
 
-.daily{gap:12px;display:flex;flex-direction:column;margin-bottom:20px;}
-.day-item{display:flex;justify-content:space-between;align-items:center;padding:14px;border-radius:16px;background:rgba(134,134,139,0.08);}
-
-.sun-times{display:flex;gap:14px;margin-bottom:24px;}
-.sun-item{flex:1;text-align:center;padding:14px;border-radius:18px;background:rgba(134,134,139,0.08);}
-
-.alert-box{background:rgba(255,60,60,0.15);border:1px solid rgba(255,60,60,0.3);border-radius:16px;padding:14px;margin-bottom:20px;color:#ff3b30;display:none;}
-
-.fav-btn{padding:12px;border-radius:16px;border:none;background:#007AFF;color:white;font-size:16px;margin-bottom:20px;width:100%;cursor:pointer;}
+.toast{position:absolute;left:50%;top:calc(76px + env(safe-area-inset-top));transform:translateX(-50%) translateY(-20px);z-index:1100;background:rgba(0,0,0,0.82);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;max-width:90vw;text-align:center;}
+.toast.goster{opacity:1;transform:translateX(-50%) translateY(0);}
+.leaflet-top{top:calc(70px + env(safe-area-inset-top));}
+.footer{font-size:12px;color:var(--muted);text-align:center;margin-top:8px;}
+.footer a{color:var(--muted);}
 </style>
 </head>
 <body>
 
 <div class="search-bar">
-  <input type="text" id="searchInput" class="search-input" placeholder="Konum ara...">
-  <button id="searchBtn" class="search-btn">🔍</button>
+  <input type="search" id="searchInput" class="search-input" placeholder="Konum ara..." autocomplete="off" aria-label="Konum ara">
+  <button id="searchBtn" class="icon-btn" aria-label="Ara">🔍</button>
+  <button id="locateBtn" class="icon-btn" aria-label="Konumuma git">📍</button>
 </div>
 
 <div id="map"></div>
+<div class="toast" id="toast"></div>
 
-<div class="bottom-sheet" id="sheet">
-  <div class="drag-handle" id="dragHandle"></div>
+<div class="bottom-sheet min" id="sheet">
+  <div class="drag-area" id="dragHandle" role="button" aria-label="Paneli aç/kapat"><div class="drag-handle"></div></div>
   <div class="sheet-content">
-    <div class="alert-box" id="alertBox">⚠️ Hava Uyarısı!</div>
-    
+    <div class="alert-box" id="alertBox"></div>
+
     <div class="location-row">
       <div>
         <div class="location-name" id="locName">Konum alınıyor...</div>
         <div class="location-type" id="locType"></div>
       </div>
-      <button class="fav-btn" id="favBtn">⭐ Favorilere Ekle</button>
+      <button class="fav-btn" id="favBtn">⭐ Ekle</button>
     </div>
-    
+
     <div class="temp-section">
       <div>
         <div class="temp-main" id="tempVal">--°</div>
         <div class="weather-desc" id="weatherDesc">Yükleniyor...</div>
+        <div class="minmax" id="minMax"></div>
       </div>
-      <div class="weather-icon" id="weatherIcon">☀️</div>
+      <div class="weather-icon" id="weatherIcon">⏳</div>
     </div>
-    
-    <div class="stats-row">
-      <div class="stat-item">
-        <div class="stat-label">Hissedilen</div>
-        <div class="stat-value" id="feels">--°</div>
-      </div>
-      <div class="stat-item">
-        <div class="stat-label">Nem</div>
-        <div class="stat-value" id="hum">--%</div>
-      </div>
-      <div class="stat-item">
-        <div class="stat-label">Rüzgar</div>
-        <div class="stat-value" id="wind">--</div>
-      </div>
+
+    <div class="grid">
+      <div class="stat-item"><div class="stat-label">Hissedilen</div><div class="stat-value" id="feels">--°</div></div>
+      <div class="stat-item"><div class="stat-label">Nem</div><div class="stat-value" id="hum">--%</div></div>
+      <div class="stat-item"><div class="stat-label">Rüzgar</div><div class="stat-value" id="wind">--</div></div>
+      <div class="stat-item"><div class="stat-label">Basınç</div><div class="stat-value" id="pressure">--</div></div>
+      <div class="stat-item"><div class="stat-label">Görüş</div><div class="stat-value" id="visibility">--</div></div>
+      <div class="stat-item"><div class="stat-label">UV İndeksi</div><div class="stat-value" id="uv">--</div></div>
+      <div class="stat-item"><div class="stat-label">🌅 Doğuş</div><div class="stat-value" id="sunrise">--:--</div></div>
+      <div class="stat-item"><div class="stat-label">🌇 Batış</div><div class="stat-value" id="sunset">--:--</div></div>
+      <div class="stat-item"><div class="stat-label">☔ Yağış</div><div class="stat-value" id="rainNow">--</div></div>
     </div>
-    
-    <div class="extra-stats">
-      <div class="extra-stat">
-        <div class="stat-label">Basınç</div>
-        <div class="stat-value" id="pressure">-- hPa</div>
-      </div>
-      <div class="extra-stat">
-        <div class="stat-label">Görüş</div>
-        <div class="stat-value" id="visibility">-- km</div>
-      </div>
-    </div>
-    
-    <div class="sun-times">
-      <div class="sun-item">
-        <div class="stat-label">🌅 Güneş Doğuşu</div>
-        <div class="stat-value" id="sunrise">--:--</div>
-      </div>
-      <div class="sun-item">
-        <div class="stat-label">🌇 Güneş Batışı</div>
-        <div class="stat-value" id="sunset">--:--</div>
-      </div>
-    </div>
-    
-    <h3 style="margin-bottom:12px;color:#1d1d1f;">⏰ Saatlik Tahmin</h3>
+
+    <h3>⏰ Saatlik Tahmin</h3>
     <div class="hourly" id="hourlyContainer"></div>
-    
-    <h3 style="margin-bottom:12px;color:#1d1d1f;">📅 Günlük Tahmin</h3>
+
+    <h3>📅 7 Günlük Tahmin</h3>
     <div class="daily" id="dailyContainer"></div>
+
+    <h3>⭐ Favoriler</h3>
+    <div class="favs" id="favList"></div>
+
+    <div class="footer">Veri: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> · Harita: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
   </div>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-let map, marker;
-const sheet = document.getElementById('sheet');
-const dragHandle = document.getElementById('dragHandle');
-let sheetState = 'min';
-let watchId = null;
+// ====== AYARLAR ======
+const VARSAYILAN = {lat:37.88, lon:41.12, name:'Batman', type:'🏙️ Şehir'};
+const $ = id => document.getElementById(id);
 
-// ✅ SADECE SÜRÜKLEME TUTAĞINA TIKLANINCA ÇALIŞACAK!
-dragHandle.addEventListener('touchend', ()=>{
-  if(sheetState === 'min'){
-    sheet.style.transform = 'translateY(-500px)';
-    sheetState = 'mid';
-  }else if(sheetState === 'mid'){
-    sheet.style.transform = 'translateY(-780px)';
-    sheetState = 'max';
-  }else{
-    sheet.style.transform = 'translateY(0px)';
-    sheetState = 'min';
-  }
+let map, marker;
+let current = null;           // Ekranda gösterilen konum {lat, lon, name, type}
+let takipModu = true;         // Kullanıcı haritayı elle kaydırana kadar GPS'i takip et
+let programatikHareket = false;
+let sonGpsKonum = null;
+let weatherReqId = 0;         // Eski isteklerin yeni verinin üzerine yazmasını engeller
+
+// ====== BİLDİRİM ======
+let toastTimer;
+function bildir(mesaj){
+  const t = $('toast');
+  t.textContent = mesaj;
+  t.classList.add('goster');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('goster'), 2800);
+}
+
+// ====== ALT PANEL (dokunma + fare tıklaması) ======
+const sheet = $('sheet');
+const durumlar = ['min','mid','max'];
+let sheetIdx = 0;
+function paneliAyarla(i){
+  sheet.classList.remove(...durumlar);
+  sheetIdx = i;
+  sheet.classList.add(durumlar[i]);
+}
+$('dragHandle').addEventListener('click', ()=> paneliAyarla((sheetIdx + 1) % 3));
+// Yukarı/aşağı kaydırma hareketi
+let dokunY = null;
+$('dragHandle').addEventListener('touchstart', e=>{ dokunY = e.touches[0].clientY; }, {passive:true});
+$('dragHandle').addEventListener('touchend', e=>{
+  if(dokunY === null) return;
+  const fark = e.changedTouches[0].clientY - dokunY;
+  dokunY = null;
+  if(Math.abs(fark) < 30) return; // küçük hareket = tıklama, click olayı halleder
+  e.preventDefault();             // click'in ikinci kez tetiklenmesini engelle
+  if(fark < 0) paneliAyarla(Math.min(2, sheetIdx + 1));
+  else paneliAyarla(Math.max(0, sheetIdx - 1));
 });
 
-// 🌙 GECE MODU
-function geceModuKontrol(){
-  const saat = new Date().getHours();
-  if(saat < 6 || saat >= 20){
-    document.body.classList.add('gece');
-  }else{
-    document.body.classList.remove('gece');
-  }
+// ====== HAVA KODLARI (WMO) ======
+function getWeather(code, isDay = 1){
+  const gece = !isDay;
+  const tablo = {
+    0:[gece?'🌙':'☀️', gece?'Açık':'Güneşli'],
+    1:[gece?'🌙':'🌤️', 'Az Bulutlu'],
+    2:['⛅', 'Parçalı Bulutlu'],
+    3:['☁️', 'Kapalı'],
+    45:['🌫️','Sisli'], 48:['🌫️','Kırağılı Sis'],
+    51:['🌦️','Hafif Çiseleme'], 53:['🌦️','Çiseleme'], 55:['🌧️','Yoğun Çiseleme'],
+    56:['🌧️','Dondurucu Çiseleme'], 57:['🌧️','Yoğun Dondurucu Çiseleme'],
+    61:['🌦️','Hafif Yağmur'], 63:['🌧️','Yağmur'], 65:['🌧️','Şiddetli Yağmur'],
+    66:['🌧️','Dondurucu Yağmur'], 67:['🌧️','Şiddetli Dondurucu Yağmur'],
+    71:['🌨️','Hafif Kar'], 73:['❄️','Kar'], 75:['❄️','Yoğun Kar'], 77:['🌨️','Kar Taneleri'],
+    80:['🌦️','Hafif Sağanak'], 81:['🌧️','Sağanak Yağmur'], 82:['⛈️','Şiddetli Sağanak'],
+    85:['🌨️','Hafif Kar Sağanağı'], 86:['❄️','Yoğun Kar Sağanağı'],
+    95:['⛈️','Gök Gürültülü Fırtına'], 96:['⛈️','Dolu ile Fırtına'], 99:['⛈️','Şiddetli Dolu ile Fırtına']
+  };
+  const r = tablo[code] || ['❓','Bilinmiyor'];
+  return {icon:r[0], text:r[1]};
 }
 
-function getWeather(code){
-  const h = new Date().getHours();
-  const isNight = h < 6 || h > 20;
-  if(code===0) return {icon:isNight?'🌙':'☀️',text:'Güneşli'};
-  if(code<=3) return {icon:'⛅',text:'Parçalı Bulutlu'};
-  if(code<=48) return {icon:'🌫️',text:'Sisli'};
-  if(code<=57) return {icon:'🌧️',text:'Çiseleme'};
-  if(code<=67) return {icon:'🌧️',text:'Yağmur'};
-  if(code<=77) return {icon:'❄️',text:'Kar'};
-  if(code<=82) return {icon:'🌦️',text:'Sağanak Yağmur'};
-  if(code<=86) return {icon:'❄️',text:'Kar Sağanağı'};
-  if(code>=95) return {icon:'⛈️',text:'Fırtına'};
-  return {icon:'❓',text:'Bilinmiyor'};
+function ruzgarYonu(der){
+  if(der == null) return '';
+  const y = ['K','KD','D','GD','G','GB','B','KB'];
+  return y[Math.round(der / 45) % 8];
 }
 
-async function getLocName(lat,lon){
+// ====== NOMINATIM (saniyede en fazla 1 istek + önbellek) ======
+const adresOnbellek = new Map();
+let sonNominatim = 0;
+let nominatimKuyruk = Promise.resolve();
+function nominatimIstek(url){
+  // İstekleri sıraya koy, aralarında en az 1.1 sn bırak
+  const p = nominatimKuyruk.then(async ()=>{
+    const bekle = Math.max(0, sonNominatim + 1100 - Date.now());
+    if(bekle) await new Promise(r=>setTimeout(r, bekle));
+    sonNominatim = Date.now();
+    const r = await fetch(url, {headers:{'Accept-Language':'tr'}});
+    if(!r.ok) throw new Error('Nominatim ' + r.status);
+    return r.json();
+  });
+  nominatimKuyruk = p.catch(()=>{});
+  return p;
+}
+
+async function getLocName(lat, lon){
+  const anahtar = lat.toFixed(3) + ',' + lon.toFixed(3); // ~100 m hassasiyet
+  if(adresOnbellek.has(anahtar)) return adresOnbellek.get(anahtar);
+  const yedek = {name:`${lat.toFixed(4)}, ${lon.toFixed(4)}`, type:'📍 Konum'};
   try{
-    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&accept-language=tr&zoom=18&addressdetails=1`);
-    const d = await r.json();
-    const a = d.address||{};
-    if(a.neighbourhood) return {name:a.neighbourhood,type:'🏘️ Mahalle'};
-    if(a.suburb) return {name:a.suburb,type:'📍 Semt'};
-    if(a.village) return {name:a.village,type:'🏡 Köy'};
-    if(a.hamlet) return {name:a.hamlet,type:'🏡 Mezra'};
-    if(a.district) return {name:a.district,type:'🏙️ İlçe'};
-    if(a.town) return {name:a.town,type:'🏙️ İlçe'};
-    if(a.city) return {name:a.city,type:'🏙️ Şehir'};
-    if(a.state) return {name:a.state,type:'🌍 Bölge'};
-    return {name:`${lat.toFixed(4)}, ${lon.toFixed(4)}`,type:'📍 Konum'};
+    const d = await nominatimIstek(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&accept-language=tr&zoom=18&addressdetails=1`);
+    const a = d.address || {};
+    let sonuc = yedek;
+    if(a.neighbourhood) sonuc = {name:a.neighbourhood, type:'🏘️ Mahalle'};
+    else if(a.suburb) sonuc = {name:a.suburb, type:'📍 Semt'};
+    else if(a.village) sonuc = {name:a.village, type:'🏡 Köy'};
+    else if(a.hamlet) sonuc = {name:a.hamlet, type:'🏡 Mezra'};
+    else if(a.town) sonuc = {name:a.town, type:'🏙️ İlçe'};
+    else if(a.district) sonuc = {name:a.district, type:'🏙️ İlçe'};
+    else if(a.city) sonuc = {name:a.city, type:'🏙️ Şehir'};
+    else if(a.state) sonuc = {name:a.state, type:'🌍 Bölge'};
+    // Üst birimi de ekle (ör. "Mahalle · Batman")
+    const ust = a.town || a.city || a.province || a.state;
+    if(ust && ust !== sonuc.name && sonuc !== yedek) sonuc = {...sonuc, type: sonuc.type + ' · ' + ust};
+    adresOnbellek.set(anahtar, sonuc);
+    return sonuc;
   }catch(err){
-    return {name:`${lat.toFixed(4)}, ${lon.toFixed(4)}`,type:'📍 Konum'};
+    console.warn('Adres alınamadı:', err);
+    return yedek;
   }
 }
 
-async function fetchWeather(lat,lon,info=null){
+// ====== HAVA DURUMU ======
+const saatStr = iso => iso ? iso.slice(11,16) : '--:--';
+
+async function fetchWeather(lat, lon, info = null){
+  const reqId = ++weatherReqId;
   try{
-    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,surface_pressure,visibility&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto`);
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`
+      + `&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,surface_pressure,precipitation`
+      + `&hourly=temperature_2m,weather_code,precipitation_probability,is_day,visibility,uv_index`
+      + `&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max,uv_index_max`
+      + `&timezone=auto&forecast_days=7`;
+    const [r, loc] = await Promise.all([fetch(url), info ? Promise.resolve(info) : getLocName(lat, lon)]);
+    if(!r.ok) throw new Error('Open-Meteo ' + r.status);
     const d = await r.json();
-    const w = getWeather(d.current.weather_code);
-    const loc = info || await getLocName(lat,lon);
-    
-    document.getElementById('locName').textContent = loc.name;
-    document.getElementById('locType').textContent = loc.type;
-    document.getElementById('tempVal').textContent = Math.round(d.current.temperature_2m)+'°';
-    document.getElementById('weatherIcon').textContent = w.icon;
-    document.getElementById('weatherDesc').textContent = w.text;
-    document.getElementById('feels').textContent = Math.round(d.current.apparent_temperature)+'°';
-    document.getElementById('hum').textContent = d.current.relative_humidity_2m+'%';
-    document.getElementById('wind').textContent = Math.round(d.current.wind_speed_10m)+' km/s';
-    document.getElementById('pressure').textContent = Math.round(d.current.surface_pressure)+' hPa';
-    document.getElementById('visibility').textContent = (d.current.visibility / 1000).toFixed(1)+' km';
-    
-    const sunRise = new Date(d.daily.sunrise[0]);
-    const sunSet = new Date(d.daily.sunset[0]);
-    document.getElementById('sunrise').textContent = sunRise.getHours().toString().padStart(2,'0')+':'+sunRise.getMinutes().toString().padStart(2,'0');
-    document.getElementById('sunset').textContent = sunSet.getHours().toString().padStart(2,'0')+':'+sunSet.getMinutes().toString().padStart(2,'0');
-    
-    // ⏰ Saatlik
-    const hourlyContainer = document.getElementById('hourlyContainer');
-    hourlyContainer.innerHTML = '';
-    for(let i=0;i<12;i++){
-      const hw = getWeather(d.hourly.weather_code[i]);
+    if(reqId !== weatherReqId) return; // Daha yeni bir istek var, bunu yoksay
+
+    const c = d.current;
+    current = {lat, lon, name:loc.name, type:loc.type};
+    const w = getWeather(c.weather_code, c.is_day);
+
+    // Gece modu: cihaz saatine göre değil, konumun gündüz/gece bilgisine göre
+    document.body.classList.toggle('gece', !c.is_day);
+
+    $('locName').textContent = loc.name;
+    $('locType').textContent = loc.type;
+    $('tempVal').textContent = Math.round(c.temperature_2m) + '°';
+    $('weatherIcon').textContent = w.icon;
+    $('weatherDesc').textContent = w.text;
+    $('minMax').textContent = `En düşük ${Math.round(d.daily.temperature_2m_min[0])}° · En yüksek ${Math.round(d.daily.temperature_2m_max[0])}°`;
+    $('feels').textContent = Math.round(c.apparent_temperature) + '°';
+    $('hum').textContent = c.relative_humidity_2m + '%';
+    $('wind').textContent = Math.round(c.wind_speed_10m) + ' km/sa ' + ruzgarYonu(c.wind_direction_10m);
+    $('pressure').textContent = Math.round(c.surface_pressure) + ' hPa';
+    $('rainNow').textContent = (c.precipitation ?? 0) + ' mm';
+    $('sunrise').textContent = saatStr(d.daily.sunrise[0]);
+    $('sunset').textContent = saatStr(d.daily.sunset[0]);
+
+    // Şu anki saatin hourly dizisindeki yeri (konumun yerel saatine göre)
+    let idx = d.hourly.time.findIndex(t => t.slice(0,13) === c.time.slice(0,13));
+    if(idx < 0) idx = 0;
+
+    const vis = d.hourly.visibility?.[idx];
+    $('visibility').textContent = vis != null ? (vis/1000).toFixed(1) + ' km' : '--';
+    const uv = d.hourly.uv_index?.[idx];
+    $('uv').textContent = uv != null ? uv.toFixed(1) : '--';
+
+    // ⏰ Saatlik: şu andan itibaren 24 saat
+    const hc = $('hourlyContainer');
+    hc.innerHTML = '';
+    for(let i = idx; i < Math.min(idx + 24, d.hourly.time.length); i++){
+      const hw = getWeather(d.hourly.weather_code[i], d.hourly.is_day[i]);
+      const yag = d.hourly.precipitation_probability?.[i];
       const div = document.createElement('div');
       div.className = 'hour-item';
-      div.innerHTML = `<div>${i}:00</div><div style="font-size:22px;">${hw.icon}</div><div>${Math.round(d.hourly.temperature_2m[i])}°</div>`;
-      hourlyContainer.appendChild(div);
+      div.innerHTML = `<div>${i === idx ? 'Şimdi' : saatStr(d.hourly.time[i])}</div>`
+        + `<div style="font-size:22px;margin:4px 0;">${hw.icon}</div>`
+        + `<div>${Math.round(d.hourly.temperature_2m[i])}°</div>`
+        + (yag ? `<div class="rain">💧${yag}%</div>` : '');
+      hc.appendChild(div);
     }
-    
-    // 📅 Günlük
-    const dailyContainer = document.getElementById('dailyContainer');
-    dailyContainer.innerHTML = '';
-    const gunler = ['Bugün','Yarın','Öbür Gün','4. Gün','5. Gün','6. Gün','7. Gün'];
-    for(let i=0;i<7;i++){
-      const dw = getWeather(d.daily.weather_code[i]);
+
+    // 📅 Günlük: gerçek gün adlarıyla
+    const dc = $('dailyContainer');
+    dc.innerHTML = '';
+    for(let i = 0; i < d.daily.time.length; i++){
+      const dw = getWeather(d.daily.weather_code[i], 1);
+      const gunAdi = i === 0 ? 'Bugün' : i === 1 ? 'Yarın'
+        : new Date(d.daily.time[i] + 'T12:00').toLocaleDateString('tr-TR', {weekday:'long'});
+      const yag = d.daily.precipitation_probability_max?.[i];
       const div = document.createElement('div');
       div.className = 'day-item';
-      div.innerHTML = `<div>${gunler[i]}</div><div style="font-size:24px;">${dw.icon}</div><div>${Math.round(d.daily.temperature_2m_min[i])}° / ${Math.round(d.daily.temperature_2m_max[i])}°</div>`;
-      dailyContainer.appendChild(div);
+      div.innerHTML = `<div>${gunAdi}</div><div style="font-size:22px;">${dw.icon}</div>`
+        + `<div class="rain">${yag ? '💧' + yag + '%' : ''}</div>`
+        + `<div class="temps">${Math.round(d.daily.temperature_2m_min[i])}° / <b>${Math.round(d.daily.temperature_2m_max[i])}°</b></div>`;
+      dc.appendChild(div);
     }
-    
-    // 🚨 UYARI
-    const alertBox = document.getElementById('alertBox');
-    if(d.current.weather_code >= 95){
-      alertBox.style.display = 'block';
-    }else{
-      alertBox.style.display = 'none';
-    }
-    
-    if(map){
-      if(marker) map.removeLayer(marker);
-      marker = L.marker([lat,lon]).addTo(map).bindPopup(loc.name);
-    }
+
+    // 🚨 Uyarılar
+    const uyarilar = [];
+    if(c.weather_code >= 95) uyarilar.push('⛈️ Gök gürültülü fırtına');
+    if([65,67,82].includes(c.weather_code)) uyarilar.push('🌧️ Şiddetli yağış');
+    if([75,86].includes(c.weather_code)) uyarilar.push('❄️ Yoğun kar');
+    if(c.wind_gusts_10m >= 60) uyarilar.push(`💨 Kuvvetli rüzgar (${Math.round(c.wind_gusts_10m)} km/sa)`);
+    if(c.temperature_2m >= 38) uyarilar.push('🔥 Aşırı sıcak');
+    if(c.temperature_2m <= -10) uyarilar.push('🥶 Aşırı soğuk');
+    if((d.daily.uv_index_max?.[0] ?? 0) >= 8) uyarilar.push('☀️ Çok yüksek UV');
+    const ab = $('alertBox');
+    ab.style.display = uyarilar.length ? 'block' : 'none';
+    ab.textContent = uyarilar.length ? '⚠️ Hava Uyarısı: ' + uyarilar.join(', ') : '';
+
+    // 📍 İşaretçi
+    if(marker) marker.setLatLng([lat, lon]);
+    else marker = L.marker([lat, lon]).addTo(map);
+    marker.bindPopup(loc.name.replace(/[<>&]/g, ''));
+
+    favButonGuncelle();
   }catch(e){
-    console.log('Veri hatası:',e);
+    console.error('Veri hatası:', e);
+    if(reqId === weatherReqId) bildir('Hava durumu alınamadı. İnternet bağlantınızı kontrol edin.');
   }
 }
 
+// ====== ARAMA ======
 async function search(){
-  const q = document.getElementById('searchInput').value;
-  if(!q.trim()) return;
+  const q = $('searchInput').value.trim();
+  if(!q) return;
   try{
-    const r = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)},Türkiye&format=json&limit=1&accept-language=tr`);
-    const d = await r.json();
-    if(d[0]){
-      const lat = parseFloat(d[0].lat);
-      const lon = parseFloat(d[0].lon);
-      const info = await getLocName(lat,lon);
-      fetchWeather(lat,lon,info);
-      map.setView([lat,lon],14);
-      document.getElementById('searchInput').value = '';
-    }else{
-      alert('Konum bulunamadı!');
-    }
-  }catch(e){console.log('Arama hatası:',e);}
+    // Önce Türkiye içinde ara, bulunamazsa tüm dünyada ara
+    let d = await nominatimIstek(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&countrycodes=tr&format=json&limit=1&accept-language=tr`);
+    if(!d[0]) d = await nominatimIstek(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=1&accept-language=tr`);
+    if(!d[0]){ bildir('Konum bulunamadı: ' + q); return; }
+    const lat = parseFloat(d[0].lat), lon = parseFloat(d[0].lon);
+    takipModu = false;
+    haritayiTasi(lat, lon, 13);
+    const info = await getLocName(lat, lon);
+    fetchWeather(lat, lon, info);
+    $('searchInput').value = '';
+    $('searchInput').blur();
+  }catch(e){
+    console.error('Arama hatası:', e);
+    bildir('Arama yapılamadı, lütfen tekrar deneyin.');
+  }
 }
 
-let lastUpdateTime = 0;
+function haritayiTasi(lat, lon, zoom){
+  programatikHareket = true;
+  setTimeout(()=>{ programatikHareket = false; }, 1500); // aynı görünüme taşınırsa moveend gelmeyebilir
+  map.setView([lat, lon], zoom ?? map.getZoom());
+}
+
+// ====== HARİTA KAYDIRMA ======
+let kaydirmaTimer;
 function onMapMove(){
-  const now = Date.now();
-  if(now - lastUpdateTime < 1000) return;
-  lastUpdateTime = now;
-  const c = map.getCenter();
-  getLocName(c.lat,c.lon).then(info=>{
-    document.getElementById('locName').textContent = info.name;
-    document.getElementById('locType').textContent = info.type;
+  if(programatikHareket){ programatikHareket = false; return; }
+  takipModu = false;
+  clearTimeout(kaydirmaTimer);
+  // Kullanıcı durduktan 800 ms sonra hava durumunu güncelle
+  kaydirmaTimer = setTimeout(()=>{
+    const c = map.getCenter();               // Leaflet: lat / lng
+    fetchWeather(c.lat, c.lng);
+  }, 800);
+}
+
+// ====== FAVORİLER ======
+function favorileriAl(){
+  try{ return JSON.parse(localStorage.getItem('favoriler')) || []; }
+  catch{ return []; }
+}
+function favorileriKaydet(liste){ localStorage.setItem('favoriler', JSON.stringify(liste)); }
+function favIndex(){
+  if(!current) return -1;
+  return favorileriAl().findIndex(f => Math.abs(f.lat - current.lat) < 0.005 && Math.abs(f.lon - current.lon) < 0.005);
+}
+function favButonGuncelle(){
+  const var_ = favIndex() >= 0;
+  $('favBtn').textContent = var_ ? '★ Favoride' : '⭐ Ekle';
+  $('favBtn').classList.toggle('aktif', var_);
+}
+function favListesiCiz(){
+  const liste = favorileriAl();
+  const kutu = $('favList');
+  kutu.innerHTML = '';
+  if(!liste.length){
+    kutu.innerHTML = '<div class="bos">Henüz favori yok. Bir konumdayken ⭐ Ekle butonuna basın.</div>';
+    return;
+  }
+  liste.forEach((f, i)=>{
+    const b = document.createElement('button');
+    b.className = 'fav-chip';
+    const ad = document.createElement('span');
+    ad.textContent = f.name;                 // textContent: HTML enjeksiyonuna karşı güvenli
+    const sil = document.createElement('span');
+    sil.className = 'sil';
+    sil.textContent = '×';
+    sil.setAttribute('aria-label', 'Sil');
+    sil.onclick = e => {
+      e.stopPropagation();
+      const l = favorileriAl(); l.splice(i, 1); favorileriKaydet(l);
+      favListesiCiz(); favButonGuncelle();
+    };
+    b.append(ad, sil);
+    b.onclick = ()=>{
+      takipModu = false;
+      haritayiTasi(f.lat, f.lon, 13);
+      fetchWeather(f.lat, f.lon, {name:f.name, type:f.type});
+      paneliAyarla(0);
+    };
+    kutu.appendChild(b);
   });
 }
-
-// ⭐ FAVORİ
-document.getElementById('favBtn').onclick = function(){
-  const name = document.getElementById('locName').textContent;
-  localStorage.setItem('favKonum',name);
-  alert('⭐ '+name+' favorilere eklendi!');
+$('favBtn').onclick = ()=>{
+  if(!current) return;
+  const liste = favorileriAl();
+  const i = favIndex();
+  if(i >= 0){
+    liste.splice(i, 1);
+    bildir(current.name + ' favorilerden çıkarıldı');
+  }else{
+    liste.push({name:current.name, type:current.type, lat:current.lat, lon:current.lon});
+    bildir('⭐ ' + current.name + ' favorilere eklendi');
+  }
+  favorileriKaydet(liste);
+  favListesiCiz();
+  favButonGuncelle();
 };
 
-function init(){
-  geceModuKontrol();
-  setInterval(geceModuKontrol, 60000);
-  
-  map = L.map('map',{zoomControl:false}).setView([37.88,41.12],13);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:''}).addTo(map);
-  
-  map.on('moveend', onMapMove);
-  
-  document.getElementById('searchBtn').onclick = search;
-  document.getElementById('searchInput').addEventListener('keypress',e=>e.key==='Enter'&&search());
-  
-  if(navigator.geolocation){
-    navigator.geolocation.getCurrentPosition(
-      async (pos)=>{
-        const lat = pos.coords.latitude;
-        const lon = pos.coords.longitude;
-        map.setView([lat,lon],15);
-        const info = await getLocName(lat,lon);
-        fetchWeather(lat,lon,info);
-        
-        watchId = navigator.geolocation.watchPosition(
-          async (newPos)=>{
-            const newLat = newPos.coords.latitude;
-            const newLon = newPos.coords.longitude;
-            const newInfo = await getLocName(newLat, newLon);
-            document.getElementById('locName').textContent = newInfo.name;
-            document.getElementById('locType').textContent = newInfo.type;
-            fetchWeather(newLat, newLon, newInfo);
-          },
-          (err)=> console.log('Konum takibi hatası:', err),
-          {enableHighAccuracy: true, maximumAge: 10000, timeout: 5000}
-        );
-      },
-      (err)=>{
-        console.log('İlk konum alınamadı:', err);
-        fetchWeather(37.88,41.12,{name:'Batman',type:'🏙️ Şehir'});
-      },
-      {enableHighAccuracy: true}
-    );
-  }else{
-    fetchWeather(37.88,41.12,{name:'Batman',type:'🏙️ Şehir'});
-  }
+// ====== KONUM (GPS) ======
+function mesafeMetre(a, b){
+  const R = 6371000, rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad;
+  const x = Math.sin(dLat/2)**2 + Math.cos(a.lat*rad) * Math.cos(b.lat*rad) * Math.sin(dLon/2)**2;
+  return 2 * R * Math.asin(Math.sqrt(x));
 }
+
+function konumIzle(){
+  if(!navigator.geolocation){
+    fetchWeather(VARSAYILAN.lat, VARSAYILAN.lon, VARSAYILAN);
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      sonGpsKonum = {lat:pos.coords.latitude, lon:pos.coords.longitude};
+      haritayiTasi(sonGpsKonum.lat, sonGpsKonum.lon, 15);
+      fetchWeather(sonGpsKonum.lat, sonGpsKonum.lon);
+
+      // Sadece 300 m'den fazla hareket edilirse güncelle (gereksiz istekleri önler)
+      navigator.geolocation.watchPosition(
+        p => {
+          const yeni = {lat:p.coords.latitude, lon:p.coords.longitude};
+          const ilk = !sonGpsKonum;
+          if(!ilk && mesafeMetre(sonGpsKonum, yeni) < 300) return;
+          sonGpsKonum = yeni;
+          if(takipModu) fetchWeather(yeni.lat, yeni.lon);
+        },
+        err => console.warn('Konum takibi hatası:', err),
+        {enableHighAccuracy:true, maximumAge:30000, timeout:15000}
+      );
+    },
+    err => {
+      console.warn('İlk konum alınamadı:', err);
+      bildir('Konumunuz alınamadı, varsayılan olarak Batman gösteriliyor.');
+      fetchWeather(VARSAYILAN.lat, VARSAYILAN.lon, VARSAYILAN);
+    },
+    {enableHighAccuracy:true, timeout:10000}
+  );
+}
+
+$('locateBtn').onclick = ()=>{
+  if(sonGpsKonum){
+    takipModu = true;
+    haritayiTasi(sonGpsKonum.lat, sonGpsKonum.lon, 15);
+    fetchWeather(sonGpsKonum.lat, sonGpsKonum.lon);
+  }else{
+    takipModu = true;
+    konumIzle();
+  }
+};
+
+// ====== BAŞLAT ======
+function init(){
+  map = L.map('map', {zoomControl:false}).setView([VARSAYILAN.lat, VARSAYILAN.lon], 13);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom:19,
+    attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(map);
+  map.attributionControl.setPrefix(false);
+  map.attributionControl.setPosition('topright');
+
+  map.on('moveend', onMapMove);
+  map.on('dragstart zoomstart', ()=>{ if(!programatikHareket) takipModu = false; });
+
+  $('searchBtn').onclick = search;
+  $('searchInput').addEventListener('keydown', e => { if(e.key === 'Enter') search(); });
+
+  favListesiCiz();
+  konumIzle();
+
+  // Her 15 dakikada bir verileri yenile
+  setInterval(()=>{ if(current) fetchWeather(current.lat, current.lon, {name:current.name, type:current.type}); }, 15 * 60 * 1000);
+}
+
+init();
+</script>
+</body>
+</html>
