@@ -112,7 +112,7 @@ class MainActivity : Activity() {
             startActivity(
                 Intent(
                     Intent.ACTION_VIEW,
-                    Uri.parse("https://fretgun521-svg.github.io/hava-haritasi/")
+                    Uri.parse("https://fret-gun72.github.io/hava-haritasi/")
                 )
             )
         }
